@@ -198,6 +198,16 @@ td input{width:58px;border:1px solid var(--line);border-radius:5px;padding:5px;b
 .addcat input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;min-width:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-size:14px;max-width:calc(100% - 32px);text-align:center}
 footer{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:12px}
+#printArea .inv{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:12px;position:relative}
+#printArea .inv .ih{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #6B1030;padding-bottom:10px;margin-bottom:12px}
+#printArea .inv .ih img{height:64px}#printArea .inv h1{margin:0;font-size:22px;color:#6B1030;letter-spacing:.04em}
+#printArea .inv .meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+#printArea .inv table{width:100%;border-collapse:collapse;margin:8px 0}#printArea .inv th{background:#F3E8D6;text-align:left}#printArea .inv th,.inv td{border:1px solid #bbb;padding:5px 7px}
+#printArea .inv .r{text-align:right}#printArea .inv .tot td{border:0;padding:3px 7px}#printArea .inv .big td{font-weight:700;font-size:14px;border-top:2px solid #6B1030}
+#printArea .inv .stamp{position:absolute;top:35%;left:12%;font-size:70px;font-weight:700;color:rgba(190,30,30,.25);transform:rotate(-20deg);border:6px solid rgba(190,30,30,.25);padding:4px 24px}
+#printArea .inv .rev{background:#FFF4D6;border:1px solid #D9B65A;padding:6px 8px;margin:8px 0}
+.oerow{display:grid;grid-template-columns:2fr 1fr .8fr 1fr auto;gap:8px;align-items:end}
+@media (max-width:680px){.oerow{grid-template-columns:1fr 1fr}}
 .salebox{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:640px}
 #printArea{display:none}
 #printArea h2{font-family:var(--display);margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0 16px}#printArea th,#printArea td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}
@@ -408,6 +418,7 @@ h1{color:var(--ink)}
 </div></footer>
 
 <div id="printArea"></div>
+<div class="scrim" id="oeScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Edit order" id="oeBox" style="width:min(720px,100%)"></div></div>
 
 <div class="scrim" id="pdScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Dress details" id="pdBox"></div></div>
 <div class="scrim" id="coScrim" hidden><div class="modal sm" role="dialog" aria-modal="true" aria-label="Checkout" id="coBox" style="width:min(640px,100%)"></div></div>
@@ -648,8 +659,8 @@ function toPayment(e){
   for(const l of S.cart){if(prod(l.id).stock[l.size]<l.qty)return err(`${prod(l.id).name} in size ${l.size} just sold out. Remove it from your bag to continue.`)}
   const s=sums(),u=me();
   draftOrder={no:nextNo(),ts:Date.now(),email:S.me||"",cname:$("cName").value.trim(),name:$("cName").value.trim()+(u?"":" (guest)"),phone:$("cPhone").value.trim(),addr:$("cAddr").value.trim(),state:$("cEm").value,
-    items:S.cart.map(l=>({...l})),lines:S.cart.map(l=>`${prod(l.id).name} (${l.size})${l.qty>1?" ×"+l.qty:""}`).join(", "),
-    total:s.tot,disc:s.disc,code:s.off?(s.off.code||"Offer "+s.off.pct+"%"):"",pay:"UPI",utr:"",status:"pending",date:today(),late:lateNow()};
+    items:S.cart.map(l=>({...l,name:prod(l.id).name,price:prod(l.id).price})),lines:S.cart.map(l=>`${prod(l.id).name} (${l.size})${l.qty>1?" ×"+l.qty:""}`).join(", "),
+    sub:s.sub,del:s.del,total:s.tot,disc:s.disc,code:s.off?(s.off.code||"Offer "+s.off.pct+"%"):"",pay:"UPI",utr:"",status:"pending",date:today(),late:lateNow()};
   drawPayment();
 }
 function drawPayment(){
@@ -725,7 +736,7 @@ function drawAccount(){
       <div class="f2"><div class="fld"><label for="pAddr">Address</label><input id="pAddr" value="${esc(u.addr)}"></div><div class="fld"><label for="pEm">State</label><select id="pEm">${STATES.map(x=>`<option ${u.emirate===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit">Save details</button><button class="ghost" type="button" data-out>Sign out</button></div>
       <div class="lbl" style="margin-top:6px">My orders</div>
-      ${mine.length?mine.map(o=>`<div class="signedin" style="display:grid;gap:2px"><div class="row"><b>${o.no}</b><span class="price">${inr(o.total)}</span></div><span class="note">${o.date} · UPI ref ${esc(o.utr||"–")} · ${statusPill(o)}</span><span style="font-size:13px">${esc(o.lines||o.items+" items")}</span></div>`).join(""):`<p class="note" style="margin:0">No orders yet.</p>`}
+      ${mine.length?mine.map(o=>`<div class="signedin" style="display:grid;gap:2px"><div class="row"><b>${o.no}</b><span class="price">${inr(o.total)}</span></div><span class="note">${o.date} · UPI ref ${esc(o.utr||"–")} · ${statusPill(o)}</span><span style="font-size:13px">${esc(o.lines||o.items+" items")}</span>${(o.status==="confirmed"||o.status==="shipped")?`<button type="button" class="ghost" data-inv="${esc(o.no)}" style="justify-self:start;margin-top:4px">Download invoice (PDF)</button>`:""}</div>`).join(""):`<p class="note" style="margin:0">No orders yet.</p>`}
     </form>`;
     $("profForm").onsubmit=async e=>{e.preventDefault();const ph=waNum($("pPhone").value);if(ph.length!==12)return toast("Enter a 10-digit mobile number.");
       const np={name:$("pName").value.trim()||u.name,email:S.me,phone:$("pPhone").value.trim(),addr:$("pAddr").value.trim(),emirate:$("pEm").value};
@@ -774,6 +785,7 @@ function authMsg(e){const c=(e&&e.code)||"";
   return "Something went wrong. Please try again."}
 $("openAcct").onclick=()=>openAccount("in");
 $("acBox").onclick=e=>{
+  const iv=e.target.closest("[data-inv]");if(iv){const o=S.orders.find(x=>x.no===iv.dataset.inv);if(o&&(o.status==="confirmed"||o.status==="shipped")&&(isOwner()||o.email===S.me))printInvoice(o);return}
   if(e.target.closest("[data-close]"))return $("acScrim").hidden=true;
   const m=e.target.closest("[data-mode]");if(m){acMode=m.dataset.mode;drawAccount()}
   if(e.target.closest("[data-out]")){if(window.FBI)FBI.signOut();applyAuth(null);$("acScrim").hidden=true;toast("Signed out")}
@@ -857,7 +869,7 @@ function renderAdmin(){
   $("stats").innerHTML=[[S.orders.filter(o=>o.status==="pending").length,"Payments to check"],[S.products.length,"Dresses listed"],[units,"Pieces in stock"],[inr(value),"Stock value"],[low,"Running low"],[out,"Sold out"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
   $("stockTbl").innerHTML=`<thead><tr><th>Dress</th><th>Price</th>${SIZES.map(s=>`<th>${s}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>${S.products.length?S.products.map(p=>{const t=total(p);return `<tr><td><div class="dname">${picHTML(p,"pic thumb")}<div><b style="font-weight:600">${esc(p.name)}</b><div class="note">${esc(p.cat)}</div></div></div></td><td><input id="pr-${p.id}" type="number" min="0" value="${p.price}" data-id="${p.id}" data-f="price" style="width:76px" aria-label="Price ${esc(p.name)}"></td>${SIZES.map(s=>`<td><input id="st-${p.id}-${s}" type="number" min="0" value="${p.stock[s]}" data-id="${p.id}" data-s="${s}" aria-label="${esc(p.name)} size ${s}"></td>`).join("")}<td><span class="pill ${t?t<=4?"b-low":"b-ok":"b-out"}">${t?t+" pcs":"Sold out"}</span></td><td><div class="acts"><button class="ghost" data-edit="${p.id}">Edit &amp; photo</button><button class="ghost danger ${pendingDel===p.id?"on":""}" data-del="${p.id}">${pendingDel===p.id?"Confirm remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td colspan="8" class="note">No dresses yet. Use "Add new dress" to list your first one.</td></tr>`}</tbody>`;
   $("catList").innerHTML=S.categories.length?S.categories.map((c,i)=>{const n=S.products.filter(p=>p.cat===c).length;return `<div class="cat">${esc(c)} <span>${n}</span><button data-rmcat="${i}" aria-label="Remove ${esc(c)}">×</button></div>`}).join(""):`<span class="note">No categories yet.</span>`;
-  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr><td><b>${o.no}</b><div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
+  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr><td><b>${o.no}</b><div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}${o.rev?" · Revised x"+o.rev:""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
   renderSaleForm();renderReport();
   $("custTbl").innerHTML=`<thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>State</th><th>Orders</th><th>Spent</th></tr></thead><tbody>${S.users.map(u=>{const os=S.orders.filter(o=>o.email===u.email);return `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone)}</td><td>${esc(u.emirate)}</td><td>${os.length}</td><td class="price">${inr(os.reduce((a,o)=>a+o.total,0))}</td></tr>`}).join("")}</tbody>`;
 }
@@ -893,6 +905,13 @@ function custMsg(o){
   return m[o.status||"confirmed"];
 }
 function orderActions(o,i){
+  const x=[];
+  if(o.status==="confirmed"||o.status==="shipped"||o.status==="cancelled")x.push(`<button class="ghost" data-inv="${esc(o.no)}">Invoice</button>`);
+  if(o.status!=="cancelled")x.push(`<button class="ghost" data-oedit="${esc(o.no)}">Edit / return</button>`);
+  if((o.status==="confirmed"||o.status==="shipped")&&o.source!=="shop")x.push(`<button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel order"}</button>`);
+  return orderActions0(o,i)+x.join("");
+}
+function orderActions0(o,i){
   if(o.source==="shop")return o.status==="confirmed"?`<button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel sale"}</button>`:"";
   const wa=`<a class="ghost" href="${waLink(o.phone,custMsg(o))}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`;
   if(o.status==="pending")return `<button class="ghost" data-ost="${i}" data-to="confirmed" style="color:var(--ok)">Payment received</button><button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel"}</button>${wa}`;
@@ -910,11 +929,11 @@ $("addDemo").onclick=()=>{let id=Math.max(0,...S.products.map(p=>p.id));SEED.for
 $("rmDemo").onclick=()=>{const n=S.products.filter(p=>p.demo).length;if(!n)return toast("No demo dresses to remove.");S.products=S.products.filter(p=>!p.demo);S.cart=S.cart.filter(l=>prod(l.id));save();renderAll();toast(n+" demo dresses removed")};
 
 /* ---------- general ---------- */
-["pdScrim","coScrim","acScrim","edScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
+["pdScrim","coScrim","acScrim","edScrim","oeScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
 function view(admin){if(admin&&!isOwner())admin=false;$("shopView").hidden=admin;$("adminView").hidden=!admin;$("tabShop").setAttribute("aria-pressed",!admin);$("tabAdmin").setAttribute("aria-pressed",admin);window.scrollTo(0,0)}
 $("tabShop").onclick=()=>view(false);$("tabAdmin").onclick=()=>view(true);
 let tt;function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2000)}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
 function renderSite(){
   const t=S.site;$("heroEyebrow").textContent=t.eyebrow;$("heroEyebrow").hidden=!t.eyebrow;$("heroH1").textContent=t.headline;$("heroP").textContent=t.intro;$("heroP").hidden=!t.intro;$("footTxt").textContent=t.footer;
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#siteForm"))return;
@@ -949,6 +968,88 @@ $("offerTbl").addEventListener("click",e=>{const b=e.target.closest("[data-rmoff
 $("addOffer").onclick=()=>{S.offers.push({id:Math.max(0,...S.offers.map(o=>o.id))+1,active:true,text:"New offer",code:"",pct:0,min:0});save();renderOffers();renderAnnounce();const id=S.offers[S.offers.length-1].id;const el=$("of-t-"+id);if(el){el.focus();el.select()}};
 function renderAll(){renderSite();renderAnnounce();renderOffers();renderChips();renderGrid();renderCart();renderAdmin()}
 
+/* ---------- Invoices & order edits ---------- */
+const INV_STUDIO={name:"Thushali Bridal Studio",brand:"Vastra by Thushali",lines:["First Floor, KC Complex, Near Village Office Peralassery","Mundalur P. O, Kannur - 670622, Kerala"],email:"thushalivastra@gmail.com",phone:"97784 91941",gstin:""};
+function invData(o){
+  const items=(o.items||[]).filter(l=>l.qty>0).map(l=>{const p=prod(l.id);const price=l.price!=null?+l.price:(p?p.price:0);return{name:l.name||(p?p.name:"Dress"),size:l.size,qty:l.qty,price,amt:price*l.qty}});
+  const sum=items.reduce((a,l)=>a+l.amt,0),disc=+o.disc||0,total=+o.total||0;
+  const del=o.del!=null?+o.del:Math.max(0,total-(sum-disc));
+  return{items,sum,disc,del,total}
+}
+function invoiceHTML(o){
+  const d=invData(o),cancelled=o.status==="cancelled",shop=o.source==="shop";
+  const logo=(document.querySelector(".logo img")||{}).src||"";
+  const addr=[o.addr,o.state].filter(Boolean).join(", ");
+  return `<div class="inv">${cancelled?'<div class="stamp">CANCELLED</div>':""}
+  <div class="ih"><div>${logo?`<img src="${logo}" alt="">`:""}<h1>${esc(INV_STUDIO.brand)}</h1><div>${esc(INV_STUDIO.name)}<br>${INV_STUDIO.lines.map(esc).join("<br>")}<br>${esc(INV_STUDIO.email)} · ${esc(INV_STUDIO.phone)}${INV_STUDIO.gstin?"<br>GSTIN: "+esc(INV_STUDIO.gstin):""}</div></div>
+  <div style="text-align:right"><h1 style="font-size:20px">INVOICE</h1><b>INV-${esc(o.no)}</b>${o.rev?` · Rev ${o.rev}`:""}<br>Date: ${esc(o.date||"")}<br>Order: ${esc(o.no)}<br>${shop?"Shop sale":"Online order"}</div></div>
+  <div class="meta"><div><b>Billed to</b><br>${esc(o.cname||o.name||"Walk-in customer")}${o.phone?"<br>Mob: "+esc(o.phone):""}${addr?"<br>"+esc(addr):""}</div>
+  <div><b>Payment</b><br>${shop?"Paid by "+esc(o.pay||"Cash"):"Paid by UPI"}${o.utr?"<br>UPI ref: "+esc(o.utr):""}<br>Status: ${cancelled?"Cancelled":"Paid"}</div></div>
+  ${o.rev?`<div class="rev"><b>Revised invoice (revision ${o.rev}).</b> This replaces any earlier invoice for this order.${o.revNote?"<br>"+esc(o.revNote):""}</div>`:""}
+  <table><thead><tr><th>#</th><th>Item</th><th>Size</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>
+  ${d.items.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td>${esc(l.size)}</td><td class="r">${l.qty}</td><td class="r">${inr(l.price)}</td><td class="r">${inr(l.amt)}</td></tr>`).join("")}</tbody></table>
+  <table class="tot" style="width:55%;margin-left:auto"><tbody><tr><td>Subtotal</td><td class="r">${inr(d.sum)}</td></tr>${d.disc?`<tr><td>Discount${o.code?" ("+esc(o.code)+")":""}</td><td class="r">- ${inr(d.disc)}</td></tr>`:""}<tr><td>Delivery</td><td class="r">${d.del?inr(d.del):"Free"}</td></tr><tr class="big"><td>Total</td><td class="r">${inr(d.total)}</td></tr></tbody></table>
+  <p style="margin-top:18px">Prices are inclusive of all taxes. Easy 7-day exchange as per our policy.<br>Thank you for shopping with ${esc(INV_STUDIO.brand)}!</p></div>`;
+}
+function printInvoice(o){$("printArea").innerHTML=invoiceHTML(o);const t=document.title;document.title="Invoice-"+o.no;window.print();setTimeout(()=>{document.title=t},1500)}
+$("ordersTbl").addEventListener("click",e=>{
+  const iv=e.target.closest("[data-inv]");if(iv){const o=S.orders.find(x=>x.no===iv.dataset.inv);if(o)printInvoice(o);return}
+  const ed=e.target.closest("[data-oedit]");if(ed)openOrderEdit(ed.dataset.oedit);
+});
+let oeD=null;
+function openOrderEdit(no){
+  const o=S.orders.find(x=>x.no===no);if(!o)return;
+  const d=invData(o);
+  oeD={no,old:(o.items||[]).map(l=>({...l})),items:(o.items||[]).filter(l=>l.qty>0).map(l=>{const p=prod(l.id);return{id:l.id,size:l.size,qty:l.qty,price:l.price!=null?+l.price:(p?p.price:0)}}),disc:d.disc,del:d.del,note:"",oldTotal:d.total};
+  drawOrderEdit();$("oeScrim").hidden=false;
+}
+function oeTotal(){const sum=oeD.items.reduce((a,l)=>a+(+l.price||0)*(+l.qty||0),0);return{sum,total:Math.max(0,Math.round(sum-(+oeD.disc||0)+(+oeD.del||0)))}}
+function drawOrderEdit(){
+  const t=oeTotal(),diff=t.total-oeD.oldTotal;
+  $("oeBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><form class="pane" id="oeForm" style="padding:20px;display:grid;gap:12px" novalidate>
+  <h2 style="margin:0">Edit / return · ${esc(oeD.no)}</h2>
+  <p class="note" style="margin:0">Change dress, size or pieces, or set pieces to 0 for a returned item. Stock is adjusted automatically and the invoice becomes a revised invoice.</p>
+  ${oeD.items.map((l,i)=>{const p=prod(l.id);return `<div class="oerow">
+    <div class="fld"><label>Dress</label><select data-oe="id" data-i="${i}">${S.products.map(x=>`<option value="${x.id}" ${x.id===l.id?"selected":""}>${esc(x.name)}</option>`).join("")}${p?"":`<option value="${l.id}" selected>(removed dress)</option>`}</select></div>
+    <div class="fld"><label>Size</label><select data-oe="size" data-i="${i}">${SIZES.map(z=>`<option ${z===l.size?"selected":""}>${z}</option>`).join("")}</select></div>
+    <div class="fld"><label>Pieces</label><input type="number" min="0" data-oe="qty" data-i="${i}" value="${l.qty}"></div>
+    <div class="fld"><label>Rate (₹)</label><input type="number" min="0" data-oe="price" data-i="${i}" value="${l.price}"></div>
+    <button type="button" class="ghost" data-oerm="${i}" aria-label="Remove item">×</button></div>`}).join("")}
+  <div><button type="button" class="ghost" id="oeAdd">+ Add another dress</button></div>
+  <div class="f2"><div class="fld"><label for="oeDisc">Discount (₹)</label><input id="oeDisc" type="number" min="0" value="${oeD.disc}"></div><div class="fld"><label for="oeDel">Delivery (₹)</label><input id="oeDel" type="number" min="0" value="${oeD.del}"></div></div>
+  <div class="fld"><label for="oeNote">Reason (shown on the invoice, optional)</label><input id="oeNote" value="${esc(oeD.note)}" placeholder="e.g. Customer exchanged size M for L"></div>
+  <div class="signedin" style="display:grid;gap:2px"><div class="row"><span>New total</span><b class="price">${inr(t.total)}</b></div><span class="note">Earlier total ${inr(oeD.oldTotal)} · ${diff>0?"Customer pays "+inr(diff)+" more":diff<0?"Refund "+inr(-diff)+" to customer":"No difference"}</span></div>
+  <p class="note" id="oeErr" style="margin:0;color:#B3261E" hidden></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit">Save changes</button><button class="ghost" type="button" data-close>Close</button></div></form>`;
+}
+$("oeBox").addEventListener("input",e=>{
+  const t=e.target;if(t.id==="oeDisc"){oeD.disc=+t.value||0;return}if(t.id==="oeDel"){oeD.del=+t.value||0;return}if(t.id==="oeNote"){oeD.note=t.value;return}
+});
+$("oeBox").addEventListener("change",e=>{
+  const t=e.target;if(t.id==="oeDisc"||t.id==="oeDel"||t.id==="oeNote"){drawOrderEdit();return}
+  const f=t.dataset.oe;if(!f)return;const l=oeD.items[+t.dataset.i];
+  if(f==="id"){l.id=+t.value;const p=prod(l.id);if(p)l.price=p.price}else if(f==="size")l.size=t.value;else if(f==="qty")l.qty=Math.max(0,parseInt(t.value)||0);else if(f==="price")l.price=Math.max(0,parseFloat(t.value)||0);
+  drawOrderEdit();
+});
+$("oeBox").addEventListener("click",e=>{
+  if(e.target.closest("[data-close]"))return $("oeScrim").hidden=true;
+  const rm=e.target.closest("[data-oerm]");if(rm){oeD.items.splice(+rm.dataset.oerm,1);drawOrderEdit();return}
+  if(e.target.closest("#oeAdd")){const p=S.products[0];if(p){oeD.items.push({id:p.id,size:SIZES[0],qty:1,price:p.price});drawOrderEdit()}}
+});
+$("oeBox").addEventListener("submit",e=>{
+  e.preventDefault();const o=S.orders.find(x=>x.no===oeD.no),err=m=>{$("oeErr").textContent=m;$("oeErr").hidden=!m};if(!o)return;
+  const items=oeD.items.filter(l=>l.qty>0);if(!items.length)return err("No items left. Use Cancel on the order to cancel it completely.");
+  const key=l=>l.id+"|"+l.size,delta={};
+  (o.items||[]).forEach(l=>{delta[key(l)]=(delta[key(l)]||0)-l.qty});items.forEach(l=>{delta[key(l)]=(delta[key(l)]||0)+l.qty});
+  for(const k in delta){const [id,sz]=k.split("|"),p=prod(+id);if(p&&delta[k]>0&&(p.stock[sz]||0)<delta[k])return err(`Not enough stock: ${p.name} size ${sz} has ${p.stock[sz]||0} left.`)}
+  for(const k in delta){const [id,sz]=k.split("|"),p=prod(+id);if(p)p.stock[sz]=(p.stock[sz]||0)-delta[k]}
+  const t=oeTotal();
+  o.items=items.map(l=>{const p=prod(l.id);return{id:l.id,size:l.size,qty:l.qty,name:p?p.name:"Dress",price:+l.price||0}});
+  o.lines=o.items.map(l=>`${l.name} (${l.size})${l.qty>1?" ×"+l.qty:""}`).join(", ");
+  o.sub=t.sum;o.disc=+oeD.disc||0;o.del=+oeD.del||0;o.total=t.total;o.rev=(o.rev||0)+1;o.revNote=oeD.note||"";o.editedTs=Date.now();
+  $("oeScrim").hidden=true;save();renderAll();toast("Order updated. Revised invoice ready.");
+});
+
 /* ---------- Shop sales & monthly report ---------- */
 const isoDay=d=>{const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())};
 function renderSaleForm(){
@@ -975,7 +1076,7 @@ $("saleForm").addEventListener("submit",async e=>{
   const dv=$("sDate").value||isoDay(new Date()),dt=new Date(dv+"T12:00:00"),z=n=>String(n).padStart(2,"0");
   const no="VS-"+String(dt.getFullYear()).slice(2)+z(dt.getMonth()+1)+z(dt.getDate())+"-"+Math.floor(1000+Math.random()*9000);
   const o={no,ts:dt.getTime(),email:"",cname:$("sName").value.trim(),name:$("sName").value.trim()||"Walk-in customer",phone:$("sPhone").value.trim(),addr:"",state:"",
-    items:[{id:p.id,size,qty}],lines:`${p.name} (${size})${qty>1?" ×"+qty:""}`,total:Math.round(price*qty),disc:0,code:"",pay:$("sPay").value,utr:"",status:"confirmed",source:"shop",
+    items:[{id:p.id,size,qty,name:p.name,price}],lines:`${p.name} (${size})${qty>1?" ×"+qty:""}`,sub:Math.round(price*qty),del:0,total:Math.round(price*qty),disc:0,code:"",pay:$("sPay").value,utr:"",status:"confirmed",source:"shop",
     date:dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
   const b=$("sBtn");b.disabled=true;b.textContent="Saving…";
   try{await FBI.placeOrder(o);toast("Sale recorded. Stock updated.");$("sQty").value=1;$("sName").value="";$("sPhone").value=""}
@@ -1028,7 +1129,7 @@ async function syncNow(){
   for(const p of S.products){seen.add(p.id);const j=JSON.stringify(p);if(R.products.get(p.id)!==j){R.products.set(p.id,j);jobs.push(FBI.writeProduct(p))}}
   for(const id of [...R.products.keys()])if(!seen.has(id)){R.products.delete(id);jobs.push(FBI.deleteProduct(id))}
   const mj=JSON.stringify(mainObj());if(mj!==R.main){R.main=mj;jobs.push(FBI.writeMain(mainObj()))}
-  for(const o of S.orders){const j=JSON.stringify(o);if(R.orders.has(o.no)&&R.orders.get(o.no)!==j){R.orders.set(o.no,j);jobs.push(FBI.setOrderStatus(o.no,o.status))}}
+  for(const o of S.orders){const j=JSON.stringify(o);if(R.orders.has(o.no)&&R.orders.get(o.no)!==j){R.orders.set(o.no,j);jobs.push(FBI.updateOrder?FBI.updateOrder(o):FBI.setOrderStatus(o.no,o.status))}}
   if(!jobs.length)return;
   try{await Promise.all(jobs)}catch(e){console.error(e);toast("Couldn't save to the shop. Refresh the page and check you're signed in as owner.")}
 }
@@ -1110,6 +1211,7 @@ const api={
   deleteProduct(id){return deleteDoc(doc(db,"products",String(id)))},
   writeMain(m){return setDoc(doc(db,"shop","main"),clean(m))},
   setOrderStatus(no,status){return updateDoc(doc(db,"orders",no),{status})},
+  updateOrder(o){return updateDoc(doc(db,"orders",o.no),clean(o))},
   placeOrder(o){
     const b=writeBatch(db);
     b.set(doc(db,"orders",o.no),clean(o));
