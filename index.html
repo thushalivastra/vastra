@@ -198,6 +198,10 @@ td input{width:58px;border:1px solid var(--line);border-radius:5px;padding:5px;b
 .addcat input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;min-width:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-size:14px;max-width:calc(100% - 32px);text-align:center}
 footer{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:12px}
+.salebox{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:640px}
+#printArea{display:none}
+#printArea h2{font-family:var(--display);margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0 16px}#printArea th,#printArea td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;padding:8mm;color:#000;background:#fff}}
 .visit{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .visit h4{margin:0 0 6px;font-size:15px;color:var(--ink)}
 .visit address{font-style:normal;font-size:13px;line-height:1.6}
@@ -348,6 +352,43 @@ h1{color:var(--ink)}
       <div class="tbl"><table id="custTbl"></table></div>
     </section>
 
+    <section style="display:grid;gap:12px" id="saleSec">
+      <h3>Record a shop sale</h3>
+      <p class="note" style="margin:0">Sold a dress in the shop? Add it here and the stock goes down by itself. For several dresses, record each one.</p>
+      <form id="saleForm" class="salebox" autocomplete="off">
+        <div class="f2">
+          <div class="fld"><label for="sDress">Dress</label><select id="sDress"></select></div>
+          <div class="fld"><label for="sSize">Size</label><select id="sSize"></select></div>
+        </div>
+        <div class="f2">
+          <div class="fld"><label for="sQty">Pieces</label><input id="sQty" type="number" min="1" value="1" inputmode="numeric"></div>
+          <div class="fld"><label for="sPrice">Price per piece (₹)</label><input id="sPrice" type="number" min="0" inputmode="numeric"></div>
+        </div>
+        <div class="f2">
+          <div class="fld"><label for="sPay">Paid by</label><select id="sPay"><option>Cash</option><option>UPI</option><option>Card</option></select></div>
+          <div class="fld"><label for="sDate">Date</label><input id="sDate" type="date"></div>
+        </div>
+        <div class="f2">
+          <div class="fld"><label for="sName">Customer name (optional)</label><input id="sName" type="text"></div>
+          <div class="fld"><label for="sPhone">Mobile (optional)</label><input id="sPhone" type="tel" inputmode="tel"></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="primary" type="submit" id="sBtn">Record sale</button><span class="note" id="sTotal"></span></div>
+        <p class="note" id="sErr" style="margin:0;color:var(--danger,#B3261E)" hidden></p>
+      </form>
+    </section>
+
+    <section style="display:grid;gap:12px" id="repSec">
+      <h3>Sales report</h3>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div class="fld"><label for="repMonth">Month</label><input id="repMonth" type="month"></div>
+        <button class="ghost" id="repXlsx" type="button">Download Excel</button>
+        <button class="ghost" id="repPdf" type="button">Save as PDF</button>
+      </div>
+      <div class="stats" id="repStats"></div>
+      <div class="tbl"><table id="repTbl"></table></div>
+      <p class="note" style="margin:0">Counts paid orders (confirmed or shipped) and shop sales. Pending and cancelled orders are not counted. Tap "Save as PDF" and choose "Save as PDF" as the printer.</p>
+    </section>
+
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="addDemo">Add demo dresses</button><button class="ghost" id="rmDemo">Remove demo dresses</button></div>
   </div>
 </main>
@@ -366,6 +407,8 @@ h1{color:var(--ink)}
 <div class="fcopy"><span id="footTxt"></span></div>
 </div></footer>
 
+<div id="printArea"></div>
+
 <div class="scrim" id="pdScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Dress details" id="pdBox"></div></div>
 <div class="scrim" id="coScrim" hidden><div class="modal sm" role="dialog" aria-modal="true" aria-label="Checkout" id="coBox" style="width:min(640px,100%)"></div></div>
 <div class="scrim" id="acScrim" hidden><div class="modal sm" role="dialog" aria-modal="true" aria-label="Your account" id="acBox"></div></div>
@@ -379,6 +422,7 @@ h1{color:var(--ink)}
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 /* ===== YOUR SHOP SETTINGS: change these before going live ===== */
 const SHOP={
@@ -813,7 +857,8 @@ function renderAdmin(){
   $("stats").innerHTML=[[S.orders.filter(o=>o.status==="pending").length,"Payments to check"],[S.products.length,"Dresses listed"],[units,"Pieces in stock"],[inr(value),"Stock value"],[low,"Running low"],[out,"Sold out"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
   $("stockTbl").innerHTML=`<thead><tr><th>Dress</th><th>Price</th>${SIZES.map(s=>`<th>${s}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>${S.products.length?S.products.map(p=>{const t=total(p);return `<tr><td><div class="dname">${picHTML(p,"pic thumb")}<div><b style="font-weight:600">${esc(p.name)}</b><div class="note">${esc(p.cat)}</div></div></div></td><td><input id="pr-${p.id}" type="number" min="0" value="${p.price}" data-id="${p.id}" data-f="price" style="width:76px" aria-label="Price ${esc(p.name)}"></td>${SIZES.map(s=>`<td><input id="st-${p.id}-${s}" type="number" min="0" value="${p.stock[s]}" data-id="${p.id}" data-s="${s}" aria-label="${esc(p.name)} size ${s}"></td>`).join("")}<td><span class="pill ${t?t<=4?"b-low":"b-ok":"b-out"}">${t?t+" pcs":"Sold out"}</span></td><td><div class="acts"><button class="ghost" data-edit="${p.id}">Edit &amp; photo</button><button class="ghost danger ${pendingDel===p.id?"on":""}" data-del="${p.id}">${pendingDel===p.id?"Confirm remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td colspan="8" class="note">No dresses yet. Use "Add new dress" to list your first one.</td></tr>`}</tbody>`;
   $("catList").innerHTML=S.categories.length?S.categories.map((c,i)=>{const n=S.products.filter(p=>p.cat===c).length;return `<div class="cat">${esc(c)} <span>${n}</span><button data-rmcat="${i}" aria-label="Remove ${esc(c)}">×</button></div>`}).join(""):`<span class="note">No categories yet.</span>`;
-  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr><td><b>${o.no}</b><div class="note">${o.date}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
+  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr><td><b>${o.no}</b><div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
+  renderSaleForm();renderReport();
   $("custTbl").innerHTML=`<thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>State</th><th>Orders</th><th>Spent</th></tr></thead><tbody>${S.users.map(u=>{const os=S.orders.filter(o=>o.email===u.email);return `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone)}</td><td>${esc(u.emirate)}</td><td>${os.length}</td><td class="price">${inr(os.reduce((a,o)=>a+o.total,0))}</td></tr>`}).join("")}</tbody>`;
 }
 $("stockTbl").addEventListener("change",e=>{
@@ -848,6 +893,7 @@ function custMsg(o){
   return m[o.status||"confirmed"];
 }
 function orderActions(o,i){
+  if(o.source==="shop")return o.status==="confirmed"?`<button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel sale"}</button>`:"";
   const wa=`<a class="ghost" href="${waLink(o.phone,custMsg(o))}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`;
   if(o.status==="pending")return `<button class="ghost" data-ost="${i}" data-to="confirmed" style="color:var(--ok)">Payment received</button><button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel"}</button>${wa}`;
   if(o.status==="confirmed")return `<button class="ghost" data-ost="${i}" data-to="shipped">Mark shipped</button>${wa}`;
@@ -902,6 +948,74 @@ $("offerTbl").addEventListener("change",e=>{
 $("offerTbl").addEventListener("click",e=>{const b=e.target.closest("[data-rmoffer]");if(!b)return;S.offers.splice(+b.dataset.rmoffer,1);save();renderOffers();renderAnnounce();renderCart();toast("Offer removed")});
 $("addOffer").onclick=()=>{S.offers.push({id:Math.max(0,...S.offers.map(o=>o.id))+1,active:true,text:"New offer",code:"",pct:0,min:0});save();renderOffers();renderAnnounce();const id=S.offers[S.offers.length-1].id;const el=$("of-t-"+id);if(el){el.focus();el.select()}};
 function renderAll(){renderSite();renderAnnounce();renderOffers();renderChips();renderGrid();renderCart();renderAdmin()}
+
+/* ---------- Shop sales & monthly report ---------- */
+const isoDay=d=>{const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())};
+function renderSaleForm(){
+  const ds=$("sDress");if(!ds)return;const keepD=ds.value,keepS=$("sSize").value;
+  ds.innerHTML=S.products.length?S.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(""):`<option value="">No dresses yet</option>`;
+  if(keepD&&S.products.some(p=>String(p.id)===keepD))ds.value=keepD;
+  const p=prod(+ds.value);
+  $("sSize").innerHTML=p?SIZES.map(z=>`<option value="${z}" ${(p.stock[z]||0)<=0?"disabled":""}>${z} (${p.stock[z]||0} left)</option>`).join(""):"";
+  if(p){if(keepS&&(p.stock[keepS]||0)>0)$("sSize").value=keepS;else{const f=SIZES.find(z=>(p.stock[z]||0)>0);if(f)$("sSize").value=f}}
+  if(!$("sDate").value)$("sDate").value=isoDay(new Date());
+  if(!$("sPrice").value&&p)$("sPrice").value=p.price;
+  saleTotal();
+}
+function saleTotal(){const q=parseInt($("sQty").value)||0,pr=parseFloat($("sPrice").value)||0;$("sTotal").textContent=q&&pr?"Total: "+inr(q*pr):""}
+$("sDress").addEventListener("change",()=>{const p=prod(+$("sDress").value);if(p)$("sPrice").value=p.price;renderSaleForm()});
+["sQty","sPrice"].forEach(i=>$(i).addEventListener("input",saleTotal));
+$("saleForm").addEventListener("submit",async e=>{
+  e.preventDefault();const err=m=>{$("sErr").textContent=m;$("sErr").hidden=!m};err("");
+  if(!isOwner())return err("Sign in as owner to record sales.");
+  const p=prod(+$("sDress").value),size=$("sSize").value,qty=parseInt($("sQty").value)||0,price=parseFloat($("sPrice").value);
+  if(!p)return err("Choose a dress.");if(!size)return err("This dress has no stock left.");
+  if(qty<1)return err("Enter how many pieces were sold.");if(qty>(p.stock[size]||0))return err("Only "+(p.stock[size]||0)+" pieces left in size "+size+".");
+  if(!(price>=0))return err("Enter the price.");
+  const dv=$("sDate").value||isoDay(new Date()),dt=new Date(dv+"T12:00:00"),z=n=>String(n).padStart(2,"0");
+  const no="VS-"+String(dt.getFullYear()).slice(2)+z(dt.getMonth()+1)+z(dt.getDate())+"-"+Math.floor(1000+Math.random()*9000);
+  const o={no,ts:dt.getTime(),email:"",cname:$("sName").value.trim(),name:$("sName").value.trim()||"Walk-in customer",phone:$("sPhone").value.trim(),addr:"",state:"",
+    items:[{id:p.id,size,qty}],lines:`${p.name} (${size})${qty>1?" ×"+qty:""}`,total:Math.round(price*qty),disc:0,code:"",pay:$("sPay").value,utr:"",status:"confirmed",source:"shop",
+    date:dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+  const b=$("sBtn");b.disabled=true;b.textContent="Saving…";
+  try{await FBI.placeOrder(o);toast("Sale recorded. Stock updated.");$("sQty").value=1;$("sName").value="";$("sPhone").value=""}
+  catch(ex){console.error(ex);err("Couldn't save the sale. Check your internet and that the latest Firestore rules are published.")}
+  b.disabled=false;b.textContent="Record sale";
+});
+function repData(){
+  const m=$("repMonth").value||isoDay(new Date()).slice(0,7),[Y,M]=m.split("-").map(Number);
+  const rows=S.orders.filter(o=>{if(!(o.status==="confirmed"||o.status==="shipped"))return false;const d=new Date(o.ts||0);return d.getFullYear()===Y&&d.getMonth()+1===M}).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const sum=f=>rows.filter(f).reduce((a,o)=>a+(+o.total||0),0),units=o=>(o.items||[]).reduce((a,l)=>a+l.qty,0);
+  const shop=rows.filter(o=>o.source==="shop"),online=rows.filter(o=>o.source!=="shop");
+  const by={};rows.forEach(o=>(o.items||[]).forEach(l=>{const n=prod(l.id)?prod(l.id).name:"(removed dress)";by[n]=(by[n]||0)+l.qty}));
+  const label=new Date(Y,M-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  return{m,label,rows,shop,online,units:rows.reduce((a,o)=>a+units(o),0),revenue:sum(()=>true),shopRev:sum(o=>o.source==="shop"),onRev:sum(o=>o.source!=="shop"),disc:rows.reduce((a,o)=>a+(+o.disc||0),0),by:Object.entries(by).sort((a,b)=>b[1]-a[1]),pending:S.orders.filter(o=>o.status==="pending").length}
+}
+function renderReport(){
+  const mi=$("repMonth");if(!mi)return;if(!mi.value)mi.value=isoDay(new Date()).slice(0,7);
+  const r=repData();
+  $("repStats").innerHTML=[[inr(r.revenue),"Total sales"],[r.rows.length,"Orders / sales"],[r.units,"Pieces sold"],[inr(r.onRev),"Online ("+r.online.length+")"],[inr(r.shopRev),"Shop ("+r.shop.length+")"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("repTbl").innerHTML=`<thead><tr><th>Date</th><th>Order</th><th>Type</th><th>Customer</th><th>Items</th><th>Paid by</th><th>Total</th></tr></thead><tbody>${r.rows.length?r.rows.map(o=>`<tr><td>${esc(o.date||"")}</td><td>${esc(o.no)}</td><td>${o.source==="shop"?"Shop":"Online"}</td><td>${esc(o.name||"")}</td><td style="min-width:160px">${esc(o.lines||"")}</td><td>${esc(o.pay||"UPI")}</td><td class="price">${inr(o.total)}</td></tr>`).join(""):`<tr><td colspan="7" class="note">No sales recorded in ${esc(r.label)}.</td></tr>`}</tbody>`;
+}
+$("repMonth").addEventListener("input",renderReport);
+function repRows(r){return r.rows.map(o=>({Date:o.date||"","Order no":o.no,Type:o.source==="shop"?"Shop":"Online",Customer:o.name||"",Mobile:o.phone||"",Items:o.lines||"","Paid by":o.pay||"UPI","UPI ref":o.utr||"","Discount (INR)":+o.disc||0,"Total (INR)":+o.total||0,Status:o.status}))}
+$("repXlsx").addEventListener("click",()=>{
+  const r=repData(),rows=repRows(r),fn=`Vastra-sales-${r.m}`;
+  const sumRows=[["Vastra by Thushali – Sales report"],[r.label],[],["Total sales (INR)",r.revenue],["Orders / sales",r.rows.length],["Pieces sold",r.units],["Online sales (INR)",r.onRev],["Shop sales (INR)",r.shopRev],["Discounts given (INR)",r.disc],[],["Pieces sold by dress"],...r.by.map(([n,q])=>[n,q])];
+  if(window.XLSX){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sumRows),"Summary");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{Note:"No sales this month"}]),"Sales");XLSX.writeFile(wb,fn+".xlsx");toast("Excel file downloaded");return}
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',head=Object.keys(rows[0]||{Note:1});
+  const csv=[head.map(q).join(","),...rows.map(x=>head.map(h=>q(x[h])).join(","))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=fn+".csv";a.click();toast("File downloaded (CSV – opens in Excel)");
+});
+$("repPdf").addEventListener("click",()=>{
+  const r=repData();
+  $("printArea").innerHTML=`<h2>Vastra by Thushali – Sales report</h2><div>${esc(r.label)}</div>
+  <table><tbody><tr><th>Total sales</th><td>${inr(r.revenue)}</td><th>Orders / sales</th><td>${r.rows.length}</td><th>Pieces sold</th><td>${r.units}</td></tr>
+  <tr><th>Online</th><td>${inr(r.onRev)} (${r.online.length})</td><th>Shop</th><td>${inr(r.shopRev)} (${r.shop.length})</td><th>Discounts</th><td>${inr(r.disc)}</td></tr></tbody></table>
+  <table><thead><tr><th>Date</th><th>Order</th><th>Type</th><th>Customer</th><th>Items</th><th>Paid by</th><th>Total</th></tr></thead><tbody>${r.rows.map(o=>`<tr><td>${esc(o.date||"")}</td><td>${esc(o.no)}</td><td>${o.source==="shop"?"Shop":"Online"}</td><td>${esc(o.name||"")}</td><td>${esc(o.lines||"")}</td><td>${esc(o.pay||"UPI")}</td><td>${inr(o.total)}</td></tr>`).join("")||`<tr><td colspan="7">No sales this month.</td></tr>`}</tbody></table>
+  <b>Pieces sold by dress</b><table><tbody>${r.by.map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join("")||"<tr><td>None</td></tr>"}</tbody></table>`;
+  window.print();
+});
 
 /* ---------- Firebase sync ---------- */
 const R={products:new Map(),main:"",orders:new Map()};
