@@ -198,6 +198,13 @@ td input{width:58px;border:1px solid var(--line);border-radius:5px;padding:5px;b
 .addcat input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;min-width:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-size:14px;max-width:calc(100% - 32px);text-align:center}
 footer{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:12px}
+.visit{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-bottom:16px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.visit h4{margin:0 0 6px;font-size:15px;color:var(--ink)}
+.visit address{font-style:normal;font-size:13px;line-height:1.6}
+.visit a{color:var(--accent);text-decoration:none}
+.visit .maplink{display:inline-block;margin-top:8px;font-weight:600;font-size:13px}
+.vqr{text-align:center}.vqr #mapQr{background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line);display:inline-block;line-height:0}
+.vqr small{display:block;margin-top:4px}
 @media (max-width:680px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
   .card .name{font-size:17px}
@@ -345,7 +352,19 @@ h1{color:var(--ink)}
   </div>
 </main>
 
-<footer><div class="wrap"><span id="footTxt"></span> · Demo shop: no real payments are taken on this page.</div></footer>
+<footer><div class="wrap">
+<div class="visit">
+  <div class="vaddr">
+    <h4>Visit our studio</h4>
+    <address>Thushali Bridal Studio<br>First Floor, KC Complex<br>Near Village Office Peralassery<br>Mundalur P. O<br>Kannur – 670622, Kerala<br>
+    <a href="mailto:thushalivastra@gmail.com">thushalivastra@gmail.com</a><br>
+    Mob: <a href="tel:+919778491941">97784 91941</a></address>
+    <a class="maplink" href="https://maps.app.goo.gl/k868432LDcEXb8dC9?g_st=atm" target="_blank" rel="noopener">Open in Google Maps</a>
+  </div>
+  <div class="vqr"><div id="mapQr" aria-label="Location QR code"></div><small>Scan for location</small></div>
+</div>
+<div class="fcopy"><span id="footTxt"></span></div>
+</div></footer>
 
 <div class="scrim" id="pdScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Dress details" id="pdBox"></div></div>
 <div class="scrim" id="coScrim" hidden><div class="modal sm" role="dialog" aria-modal="true" aria-label="Checkout" id="coBox" style="width:min(640px,100%)"></div></div>
@@ -363,11 +382,14 @@ h1{color:var(--ink)}
 <script>
 /* ===== YOUR SHOP SETTINGS: change these before going live ===== */
 const SHOP={
-  upi:"vastrabythushali@okaxis",   // your UPI ID (example – replace with your real one)
+  upi:"SBIBHIM.INSTANT42042370701296357@sbipay",   // your UPI ID
   payee:"Vastra by Thushali",      // name shown in the customer's UPI app
-  whatsapp:"+91 98765 43210"       // WhatsApp number where orders arrive (example)
+  whatsapp:"+91 97784 91941"       // WhatsApp number where orders arrive
 };
+const MAPLINK="https://maps.app.goo.gl/k868432LDcEXb8dC9?g_st=atm";
 /* ================================================================ */
+window.addEventListener("load",()=>{const el=document.getElementById("mapQr");if(!el)return;
+  try{new QRCode(el,{text:MAPLINK,width:104,height:104,colorDark:"#2A1215",colorLight:"#FFFFFF",correctLevel:QRCode.CorrectLevel.M})}catch(e){el.innerHTML='<a href="'+MAPLINK+'" target="_blank" rel="noopener" style="line-height:1.4;font-size:12px">Open map</a>'}});
 const SIZES=["S","M","L","XL"];
 const STYLES={gown:"Gown",midi:"Midi",mini:"Mini",abaya:"Abaya",kaftan:"Kaftan"};
 const STATES=["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu & Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
