@@ -104,7 +104,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(34px,6vw,56px);lin
 /* forms */
 .pane{padding:28px;display:grid;gap:16px}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.f4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.f4{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .fld{display:grid;gap:4px;min-width:0}
 .fld label{font-size:12px;font-weight:500;color:var(--muted)}
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:10px;width:100%}
@@ -390,7 +390,7 @@ const MAPLINK="https://maps.app.goo.gl/k868432LDcEXb8dC9?g_st=atm";
 /* ================================================================ */
 window.addEventListener("load",()=>{const el=document.getElementById("mapQr");if(!el)return;
   try{new QRCode(el,{text:MAPLINK,width:104,height:104,colorDark:"#2A1215",colorLight:"#FFFFFF",correctLevel:QRCode.CorrectLevel.M})}catch(e){el.innerHTML='<a href="'+MAPLINK+'" target="_blank" rel="noopener" style="line-height:1.4;font-size:12px">Open map</a>'}});
-const SIZES=["S","M","L","XL"];
+const SIZES=["S","M","L","XL","XXL","XXXL"];
 const STYLES={gown:"Gown",midi:"Midi",mini:"Mini",abaya:"Abaya",kaftan:"Kaftan"};
 const STATES=["Andhra Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu & Kashmir","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Odisha","Puducherry","Punjab","Rajasthan","Tamil Nadu","Telangana","Uttar Pradesh","Uttarakhand","West Bengal","Other"];
 const SEED=[
@@ -509,7 +509,7 @@ function drawProduct(p){
   <div><div class="lbl" style="margin-bottom:8px">Size · pieces left</div><div class="sizes">${SIZES.map(s=>{const n=avail(p,s);return `<button class="size" data-s="${s}" aria-pressed="${pick.size===s}" ${n<=0?"disabled":""}>${s}<small>${n<=0?"none":n+" left"}</small></button>`}).join("")}</div></div>
   <div style="display:flex;gap:12px;align-items:center"><span class="lbl">Qty</span><div class="qty"><button data-q="-1" aria-label="Less">−</button><span>${pick.qty}</span><button data-q="1" aria-label="More">+</button></div></div>
   <button class="primary full" data-add ${!pick.size||a<pick.qty?"disabled":""}>${total(p)?"Add to bag":"Sold out"}</button>
-  <p class="note" style="margin:0">Free delivery across India over ₹1,999 · Easy 7-day exchange</p></div></div>`;
+  <p class="note" style="margin:0">Free delivery over ₹1,999 (₹70 below that) · Easy 7-day exchange</p></div></div>`;
   $("pdBox").dataset.id=p.id;
   const sl=$("slides");if(sl){goSlide(galIdx,false);sl.addEventListener("scroll",()=>{clearTimeout(sl._t);sl._t=setTimeout(()=>{const i=Math.round(sl.scrollLeft/sl.clientWidth);if(i!==galIdx){galIdx=i;document.querySelectorAll(".tb").forEach((t,k)=>t.setAttribute("aria-current",k===i))}},80)})}
 }
@@ -531,7 +531,7 @@ function activeDiscount(sub){
   const ok=S.offers.filter(o=>o.active&&o.pct>0&&sub>=(o.min||0)&&(!o.code||o.code===S.coupon));
   ok.sort((a,b)=>b.pct-a.pct);return ok[0]||null;
 }
-function sums(){const sub=S.cart.reduce((a,l)=>a+(prod(l.id)?prod(l.id).price*l.qty:0),0);const off=sub?activeDiscount(sub):null;const disc=off?Math.round(sub*off.pct/100):0;const del=sub===0||sub>=1999?0:99;return{sub,off,disc,del,tot:sub-disc+del}}
+function sums(){const sub=S.cart.reduce((a,l)=>a+(prod(l.id)?prod(l.id).price*l.qty:0),0);const off=sub?activeDiscount(sub):null;const disc=off?Math.round(sub*off.pct/100):0;const del=sub===0||sub>=1999?0:70;return{sub,off,disc,del,tot:sub-disc+del}}
 function discRow(s){return s.disc?`<div class="row disc"><span>${esc(s.off.code?"Code "+s.off.code:"Offer")} (${s.off.pct}% off)</span><span>−${inr(s.disc)}</span></div>`:""}
 function couponBox(s){
   const c=S.offers.find(o=>o.active&&o.code&&o.code===S.coupon);
@@ -743,7 +743,7 @@ $("acBox").onclick=e=>{
 let draft=null;
 function openEditor(id){
   const p=id?prod(id):null;
-  draft=p?JSON.parse(JSON.stringify(p)):{id:0,name:"",cat:S.categories[0]||"",price:"",color:"#7A1F45",style:"midi",desc:"",imgs:[],stock:{S:0,M:0,L:0,XL:0}};
+  draft=p?JSON.parse(JSON.stringify(p)):{id:0,name:"",cat:S.categories[0]||"",price:"",color:"#7A1F45",style:"midi",desc:"",imgs:[],stock:{S:0,M:0,L:0,XL:0,XXL:0,XXXL:0}};
   if(!Array.isArray(draft.imgs))draft.imgs=[];
   drawEditor();$("edScrim").hidden=false;
 }
@@ -758,7 +758,7 @@ function drawEditor(){
     <div class="f2"><div class="fld"><label for="eName">Dress name</label><input id="eName" value="${esc(d.name)}" placeholder="e.g. Zara Silk Gown"></div>
       <div class="fld"><label for="eCat">Category</label><select id="eCat">${S.categories.map(c=>`<option ${d.cat===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>
     <div class="f2"><div class="fld"><label for="ePrice">Price (₹)</label><input id="ePrice" type="number" min="0" value="${esc(d.price)}"></div>
-      <div class="f2" style="gap:8px"><div class="fld"><label for="eColor">Colour</label><input id="eColor" type="color" value="${esc(d.color)}"></div><div class="fld"><label for="eStyle">Shape (no photo)</label><select id="eStyle">${Object.entries(STYLES).map(([k,v])=>`<option value="${k}" ${d.style===k?"selected":""}>${v}</option>`).join("")}</select></div></div></div>
+      <div class="f2" style="gap:8px"><div class="fld"><label for="eColor">Colour</label><input id="eColor" type="color" value="${esc(d.color)}"></div></div></div>
     <div class="fld"><label for="eDesc">Description</label><textarea id="eDesc" placeholder="Fabric, fit, details">${esc(d.desc)}</textarea></div>
     <div class="lbl">Stock per size</div>
     <div class="f4">${SIZES.map(s=>`<div class="fld"><label for="eS-${s}">Size ${s}</label><input id="eS-${s}" type="number" min="0" value="${d.stock[s]}"></div>`).join("")}</div>
@@ -769,10 +769,10 @@ function drawEditor(){
   const dr=$("drop");
   dr.ondragover=e=>{e.preventDefault();dr.classList.add("over")};dr.ondragleave=()=>dr.classList.remove("over");
   dr.ondrop=e=>{e.preventDefault();dr.classList.remove("over");takeImages([...e.dataTransfer.files])};
-  ["eColor","eStyle","eName"].forEach(i=>$(i).addEventListener("input",syncDraft));
+  ["eColor","eName"].forEach(i=>$(i).addEventListener("input",syncDraft));
   $("edForm").onsubmit=saveDress;
 }
-function syncDraft(){const d=draft;d.name=$("eName").value;d.cat=$("eCat").value;d.price=$("ePrice").value;d.color=$("eColor").value;d.style=$("eStyle").value;d.desc=$("eDesc").value;SIZES.forEach(s=>d.stock[s]=Math.max(0,parseInt($("eS-"+s).value)||0))}
+function syncDraft(){const d=draft;d.name=$("eName").value;d.cat=$("eCat").value;d.price=$("ePrice").value;d.color=$("eColor").value;d.desc=$("eDesc").value;SIZES.forEach(s=>d.stock[s]=Math.max(0,parseInt($("eS-"+s).value)||0))}
 function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const m=720,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement("canvas");
   c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
