@@ -294,6 +294,16 @@ h1{color:var(--ink)}
  .brandband{height:clamp(190px,19vw,250px)}
  .brandband img.bb{width:auto;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 }
+/* ===== unread order bell ===== */
+.bellbtn{color:var(--wine,#6E0F23)}
+.bellbtn.on{background:linear-gradient(135deg,#8A1C33,#5A0E1F);color:#F8E4B0;border-color:#B8923F;animation:bellblink 1s ease-in-out infinite}
+.bellbtn.on svg{animation:ring 1.2s infinite;transform-origin:50% 10%}
+.bellbtn.on .n{background:#fff;color:#8A1C33;font-weight:700}
+@keyframes bellblink{0%,100%{box-shadow:0 0 0 0 rgba(184,28,60,.55)}50%{box-shadow:0 0 0 9px rgba(184,28,60,0)}}
+tr.unread td{background:rgba(184,146,63,.13)}
+.newtag{display:inline-block;margin-left:6px;border:0;background:#B3203D;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:999px;animation:tagblink 1s steps(2,jump-none) infinite;cursor:pointer}
+@keyframes tagblink{0%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.bellbtn.on,.bellbtn.on svg,.newtag{animation:none}}
 .hero{padding-block:14px 4px;grid-template-columns:1fr;gap:4px}
 .hero .txt{gap:4px}
 .hero h1{font-size:clamp(22px,3.6vw,36px);line-height:1.1}
@@ -355,6 +365,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
       <button id="tabShop" aria-pressed="true">Shop</button>
       <button id="tabAdmin" aria-pressed="false">Owner</button>
     </div>
+    <button class="pillbtn bellbtn" id="bellBtn" aria-label="New orders" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="n" id="bellN">0</span></button>
     <button class="pillbtn" id="openAcct">Sign in</button>
     <button class="pillbtn" id="openCart">Bag <span class="n" id="cartCount">0</span></button>
   </div>
@@ -511,6 +522,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
 <a class="wa-float" id="waFloat" href="https://wa.me/919778491941?text=Hi%20Vastra%20by%20Thushali" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16A8.5 8.5 0 1 1 8 19z"/><path d="M9 8.8c0 3.2 2.9 6.2 6.2 6.2l1.3-1.4-2-1-1 .7a4.7 4.7 0 0 1-2.2-2.2l.7-1-1-2z" fill="currentColor" stroke="none"/></svg></a>
 <div class="oalert" id="orderAlert" role="alert" aria-live="assertive" hidden></div>
 <div id="printArea"></div>
+<div class="scrim" id="unScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="New orders" id="unBox" style="width:min(560px,100%)"></div></div>
 <div class="scrim" id="oeScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Edit order" id="oeBox" style="width:min(720px,100%)"></div></div>
 
 <div class="scrim" id="pdScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Dress details" id="pdBox"></div></div>
@@ -1021,12 +1033,13 @@ $("grpList").onclick=e=>{const b=e.target.closest("[data-rmgrp]");if(!b)return;c
 /* ---------- owner: tables ---------- */
 let pendingDel=null;
 function renderAdmin(){
+  renderBell();
   const units=S.products.reduce((a,p)=>a+total(p),0),value=S.products.reduce((a,p)=>a+total(p)*p.price,0);
   const low=S.products.filter(p=>total(p)>0&&total(p)<=4).length,out=S.products.filter(p=>!total(p)).length;
   $("stats").innerHTML=[[S.orders.filter(o=>o.status==="pending").length,"Payments to check"],[S.products.length,"Dresses listed"],[units,"Pieces in stock"],[inr(value),"Stock value"],[low,"Running low"],[out,"Sold out"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
   $("stockTbl").innerHTML=`<thead><tr><th>Dress</th><th>Price</th>${SIZES.map(s=>`<th>${sz(s)}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>${S.products.length?S.products.map(p=>{const t=total(p);return `<tr><td><div class="dname">${picHTML(p,"pic thumb")}<div><b style="font-weight:600">${esc(p.name)}</b><div class="note">${esc(p.cat)}</div></div></div></td><td><input id="pr-${p.id}" type="number" min="0" value="${p.price}" data-id="${p.id}" data-f="price" style="width:76px" aria-label="Price ${esc(p.name)}"></td>${SIZES.map(s=>`<td><input id="st-${p.id}-${s}" type="number" min="0" value="${p.stock[s]}" data-id="${p.id}" data-s="${s}" aria-label="${esc(p.name)} size ${s}"></td>`).join("")}<td><span class="pill ${t?t<=4?"b-low":"b-ok":"b-out"}">${t?t+" pcs":"Sold out"}</span></td><td><div class="acts"><button class="ghost" data-edit="${p.id}">Edit &amp; photo</button><button class="ghost danger ${pendingDel===p.id?"on":""}" data-del="${p.id}">${pendingDel===p.id?"Confirm remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td colspan="8" class="note">No dresses yet. Use "Add new dress" to list your first one.</td></tr>`}</tbody>`;
   $("catList").innerHTML=S.categories.length?S.categories.map((c,i)=>{const n=S.products.filter(p=>p.cat===c).length;return `<div class="cat">${esc(c)} <span>${n}</span><button data-rmcat="${i}" aria-label="Remove ${esc(c)}">×</button></div>`}).join(""):`<span class="note">No categories yet.</span>`;
-  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr><td><b>${o.no}</b><div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}${o.rev?" · Revised x"+o.rev:""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
+  $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr${o.source!=="shop"&&o.status==="pending"&&!o.seen?' class="unread"':""}><td><b>${o.no}</b>${o.source!=="shop"&&o.status==="pending"&&!o.seen?`<button class="newtag" type="button" data-newtag="${o.no}" title="Tap to mark as read">NEW</button>`:""}<div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}${o.rev?" · Revised x"+o.rev:""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
   renderGroupsAdmin();renderSaleForm();renderReport();
   $("custTbl").innerHTML=`<thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>State</th><th>Orders</th><th>Spent</th></tr></thead><tbody>${S.users.map(u=>{const os=S.orders.filter(o=>o.email===u.email);return `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone)}</td><td>${esc(u.emirate)}</td><td>${os.length}</td><td class="price">${inr(os.reduce((a,o)=>a+o.total,0))}</td></tr>`}).join("")}</tbody>`;
 }
@@ -1086,11 +1099,11 @@ $("addDemo").onclick=()=>{let id=Math.max(0,...S.products.map(p=>p.id));SEED.for
 $("rmDemo").onclick=()=>{const n=S.products.filter(p=>p.demo).length;if(!n)return toast("No demo dresses to remove.");S.products=S.products.filter(p=>!p.demo);S.cart=S.cart.filter(l=>prod(l.id));save();renderAll();toast(n+" demo dresses removed")};
 
 /* ---------- general ---------- */
-["pdScrim","coScrim","acScrim","edScrim","oeScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
+["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
 function view(admin){if(admin&&!isOwner())admin=false;$("shopView").hidden=admin;$("adminView").hidden=!admin;$("tabShop").setAttribute("aria-pressed",!admin);$("tabAdmin").setAttribute("aria-pressed",admin);window.scrollTo(0,0)}
 $("tabShop").onclick=()=>view(false);$("tabAdmin").onclick=()=>view(true);
 let tt;function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2000)}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
 function renderSite(){
   const t=S.site;$("heroEyebrow").textContent=t.eyebrow;$("heroEyebrow").hidden=!t.eyebrow;$("heroH1").textContent=t.headline;$("heroP").textContent=t.intro;$("heroP").hidden=!t.intro;$("footTxt").textContent=t.footer;
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#siteForm"))return;
@@ -1153,6 +1166,24 @@ function orderAlert(list,test){
   $("oaView").onclick=()=>{stopAlert();if(!test){$("tabAdmin").click();setTimeout(()=>$("ordersTbl").scrollIntoView({behavior:"smooth",block:"start"}),150)}};
 }
 let SEEN=null;
+/* ---------- unread order bell (owner) ---------- */
+const unreadList=()=>isOwner()?S.orders.filter(o=>o.source!=="shop"&&o.status==="pending"&&!o.seen):[];
+let BELLTOLD=false;
+function renderBell(){const b=$("bellBtn");if(!b)return;if(!isOwner()){b.hidden=true;BELLTOLD=false;return}
+  const n=unreadList().length;b.hidden=false;b.classList.toggle("on",n>0);$("bellN").textContent=n;b.setAttribute("aria-label",n?n+" new orders to check":"No new orders");
+  if(n&&!BELLTOLD){BELLTOLD=true;toast(n===1?"You have 1 unread order":"You have "+n+" unread orders")}
+  if(!$("unScrim").hidden)drawUnread()}
+function markSeen(nos){let ch=false;S.orders.forEach(o=>{if((nos==="all"||nos.includes(o.no))&&!o.seen){o.seen=true;ch=true}});if(ch){save();renderAdmin()}}
+function drawUnread(){const l=unreadList();
+  $("unBox").innerHTML=`<button class="x" data-close aria-label="Close">\u00d7</button><div class="pane"><h2>New orders</h2>
+  ${l.length?`<p class="note" style="margin:-8px 0 0">These are waiting for you to check the payment. They stay here until you mark them as read.</p>`+l.map(o=>`<div class="signedin" style="display:grid;gap:4px"><div class="row"><b>${esc(o.no)}</b><span class="price">${inr(o.total)}</span></div><span class="note">${esc(o.date||"")} \u00b7 ${esc(o.name||"Customer")}${o.phone?" \u00b7 "+esc(o.phone):""}</span><span style="font-size:13px">${esc(o.lines||"")}</span><span class="note">UPI ref: ${esc(o.utr||"\u2013")}</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="primary" type="button" data-unopen="${esc(o.no)}">Open &amp; mark read</button><button class="ghost" type="button" data-unread="${esc(o.no)}">Mark read</button></div></div>`).join("")+`<button class="ghost" type="button" data-unall>Mark all as read</button>`:`<p class="note">No new orders. You are all caught up.</p>`}</div>`}
+$("bellBtn").onclick=()=>{drawUnread();$("unScrim").hidden=false};
+$("unBox").onclick=e=>{
+  if(e.target.closest("[data-close]"))return $("unScrim").hidden=true;
+  const a=e.target.closest("[data-unopen]");if(a){markSeen([a.dataset.unopen]);$("unScrim").hidden=true;$("tabAdmin").click();setTimeout(()=>$("ordersTbl").scrollIntoView({behavior:"smooth",block:"start"}),150);return}
+  const r=e.target.closest("[data-unread]");if(r){markSeen([r.dataset.unread]);return}
+  if(e.target.closest("[data-unall]")){markSeen("all");$("unScrim").hidden=true}};
+$("ordersTbl").addEventListener("click",e=>{const t=e.target.closest("[data-newtag]");if(t)markSeen([t.dataset.newtag])});
 function detectNewOrders(list){
   if(!isOwner()){SEEN=null;return}
   if(!SEEN){SEEN=new Set(list.map(o=>o.no));return}
