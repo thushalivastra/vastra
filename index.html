@@ -297,6 +297,27 @@ h1{color:var(--ink)}
  .brandband{height:clamp(190px,19vw,250px)}
  .brandband img.bb{width:auto;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 }
+/* ===== stage 1 css ===== */
+.posgrid{display:grid;gap:16px;grid-template-columns:1.4fr 1fr}@media(max-width:800px){.posgrid{grid-template-columns:1fr}}
+.posleft,.posright{display:grid;gap:12px;align-content:start}
+.scanbox{display:grid;gap:8px;padding:14px;border:2px solid #B8923F;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff)}
+.scanbox label{font-weight:700;color:var(--wine,#6E0F23)}.scanbox input{font-size:18px;padding:14px;border:2px solid var(--line);border-radius:12px;width:100%;box-sizing:border-box}.scanbox input:focus{border-color:#6E0F23;outline:none}
+.posmsg{font-size:14px;font-weight:600;min-height:20px}.posmsg.ok{color:#1c7a3b}.posmsg.bad{color:#B3261E}
+.pick{display:flex;gap:8px;flex-wrap:wrap}
+.posadd{display:grid;gap:8px}
+.poscart{display:grid;gap:8px}
+.pl{display:grid;grid-template-columns:1fr auto 84px 80px auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pl .pn{display:grid}.pl .pq{display:flex;align-items:center;gap:8px}.pl .pt{font-weight:700;text-align:right}.pl input{width:100%;box-sizing:border-box}
+@media(max-width:560px){.pl{grid-template-columns:1fr auto auto}.pl .pp{grid-column:1/3}.pl .pt{text-align:left}}
+.ptot{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.ptot>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.ptot input{width:100px}.ptot .grand{font-size:20px;border-top:1px dashed var(--line);padding-top:8px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px}
+.lastsale{display:grid;gap:6px}
+.lbprev{display:grid;place-items:center;padding:14px;background:#f3efe9;border-radius:12px;overflow:auto}
+.lab{box-sizing:border-box;padding:1.2mm 1.5mm;overflow:hidden;text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;page-break-after:always;break-after:page}
+.lab .l1{font-size:5.5pt;letter-spacing:.12em}.lab .l2{font-size:8pt;font-weight:700;line-height:1.1}.lab .l3{font-size:9pt;font-weight:700}.lab .l4{line-height:0}.lab .l5{font-size:6pt;letter-spacing:.06em}
+.lab svg{max-width:100%}
+.rcpt{font:7pt/1.25 "Courier New",monospace;white-space:pre;margin:0;color:#000}
 /* ===== owner tabs ===== */
 .atabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:6px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .atabs::-webkit-scrollbar{display:none}
@@ -473,28 +494,9 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
     </section>
 
     <section data-pane="sale" style="display:grid;gap:12px" id="saleSec">
-      <h3>Record a shop sale</h3>
-      <p class="note" style="margin:0">Sold a dress in the shop? Add it here and the stock goes down by itself. For several dresses, record each one.</p>
-      <form id="saleForm" class="salebox" autocomplete="off">
-        <div class="f2">
-          <div class="fld"><label for="sDress">Dress</label><select id="sDress"></select></div>
-          <div class="fld"><label for="sSize">Size</label><select id="sSize"></select></div>
-        </div>
-        <div class="f2">
-          <div class="fld"><label for="sQty">Pieces</label><input id="sQty" type="number" min="1" value="1" inputmode="numeric"></div>
-          <div class="fld"><label for="sPrice">Price per piece (₹)</label><input id="sPrice" type="number" min="0" inputmode="numeric"></div>
-        </div>
-        <div class="f2">
-          <div class="fld"><label for="sPay">Paid by</label><select id="sPay"><option>Cash</option><option>UPI</option><option>Card</option></select></div>
-          <div class="fld"><label for="sDate">Date</label><input id="sDate" type="date"></div>
-        </div>
-        <div class="f2">
-          <div class="fld"><label for="sName">Customer name (optional)</label><input id="sName" type="text"></div>
-          <div class="fld"><label for="sPhone">Mobile (optional)</label><input id="sPhone" type="tel" inputmode="tel"></div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="primary" type="submit" id="sBtn">Record sale</button><span class="note" id="sTotal"></span></div>
-        <p class="note" id="sErr" style="margin:0;color:var(--danger,#B3261E)" hidden></p>
-      </form>
+      <h3>Shop sale (billing)</h3>
+      <p class="note" style="margin:0">Scan each dress label with the scanner, or add by hand. When you tap Complete sale, the stock goes down by itself and the bill is saved.</p>
+      <div id="posBox"></div>
     </section>
 
     <section data-pane="report" style="display:grid;gap:12px" id="repSec">
@@ -536,6 +538,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
 <a class="wa-float" id="waFloat" href="https://wa.me/919778491941?text=Hi%20Vastra%20by%20Thushali" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16A8.5 8.5 0 1 1 8 19z"/><path d="M9 8.8c0 3.2 2.9 6.2 6.2 6.2l1.3-1.4-2-1-1 .7a4.7 4.7 0 0 1-2.2-2.2l.7-1-1-2z" fill="currentColor" stroke="none"/></svg></a>
 <div class="oalert" id="orderAlert" role="alert" aria-live="assertive" hidden></div>
 <div id="printArea"></div>
+<div class="scrim" id="lbScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Barcode labels" id="lbBox" style="width:min(560px,100%)"></div></div>
 <div class="scrim" id="unScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="New orders" id="unBox" style="width:min(560px,100%)"></div></div>
 <div class="scrim" id="oeScrim" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="Edit order" id="oeBox" style="width:min(720px,100%)"></div></div>
 
@@ -1067,7 +1070,7 @@ function renderAdmin(){
   const units=S.products.reduce((a,p)=>a+total(p),0),value=S.products.reduce((a,p)=>a+total(p)*p.price,0);
   const low=S.products.filter(p=>total(p)>0&&total(p)<=4).length,out=S.products.filter(p=>!total(p)).length;
   $("stats").innerHTML=[[S.orders.filter(o=>o.status==="pending").length,"Payments to check"],[S.products.length,"Dresses listed"],[units,"Pieces in stock"],[inr(value),"Stock value"],[low,"Running low"],[out,"Sold out"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
-  $("stockTbl").innerHTML=`<thead><tr><th>Dress</th><th>Price</th>${SIZES.map(s=>`<th>${sz(s)}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>${S.products.length?S.products.map(p=>{const t=total(p);return `<tr><td><div class="dname">${picHTML(p,"pic thumb")}<div><b style="font-weight:600">${esc(p.name)}</b><div class="note">${esc(p.cat)}</div></div></div></td><td><input id="pr-${p.id}" type="number" min="0" value="${p.price}" data-id="${p.id}" data-f="price" style="width:76px" aria-label="Price ${esc(p.name)}"></td>${SIZES.map(s=>`<td><input id="st-${p.id}-${s}" type="number" min="0" value="${p.stock[s]}" data-id="${p.id}" data-s="${s}" aria-label="${esc(p.name)} size ${s}"></td>`).join("")}<td><span class="pill ${t?t<=4?"b-low":"b-ok":"b-out"}">${t?t+" pcs":"Sold out"}</span></td><td><div class="acts"><button class="ghost" data-edit="${p.id}">Edit &amp; photo</button><button class="ghost danger ${pendingDel===p.id?"on":""}" data-del="${p.id}">${pendingDel===p.id?"Confirm remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td colspan="8" class="note">No dresses yet. Use "Add new dress" to list your first one.</td></tr>`}</tbody>`;
+  $("stockTbl").innerHTML=`<thead><tr><th>Dress</th><th>Price</th>${SIZES.map(s=>`<th>${sz(s)}</th>`).join("")}<th>Status</th><th></th></tr></thead><tbody>${S.products.length?S.products.map(p=>{const t=total(p);return `<tr><td><div class="dname">${picHTML(p,"pic thumb")}<div><b style="font-weight:600">${esc(p.name)}</b><div class="note">${esc(p.cat)} · ${skuOf(p)}</div></div></div></td><td><input id="pr-${p.id}" type="number" min="0" value="${p.price}" data-id="${p.id}" data-f="price" style="width:76px" aria-label="Price ${esc(p.name)}"></td>${SIZES.map(s=>`<td><input id="st-${p.id}-${s}" type="number" min="0" value="${p.stock[s]}" data-id="${p.id}" data-s="${s}" aria-label="${esc(p.name)} size ${s}"></td>`).join("")}<td><span class="pill ${t?t<=4?"b-low":"b-ok":"b-out"}">${t?t+" pcs":"Sold out"}</span></td><td><div class="acts"><button class="ghost" data-edit="${p.id}">Edit &amp; photo</button><button class="ghost" data-lbl="${p.id}">Labels</button><button class="ghost danger ${pendingDel===p.id?"on":""}" data-del="${p.id}">${pendingDel===p.id?"Confirm remove":"Remove"}</button></div></td></tr>`}).join(""):`<tr><td colspan="8" class="note">No dresses yet. Use "Add new dress" to list your first one.</td></tr>`}</tbody>`;
   $("catList").innerHTML=S.categories.length?S.categories.map((c,i)=>{const n=S.products.filter(p=>p.cat===c).length;return `<div class="cat">${esc(c)} <span>${n}</span><button data-rmcat="${i}" aria-label="Remove ${esc(c)}">×</button></div>`}).join(""):`<span class="note">No categories yet.</span>`;
   $("ordersTbl").innerHTML=`<thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>UPI ref (UTR)</th><th>Status</th><th>Next step</th></tr></thead><tbody>${S.orders.length?S.orders.map((o,i)=>`<tr${o.source!=="shop"&&o.status==="pending"&&!o.seen?' class="unread"':""}><td><b>${o.no}</b>${o.source!=="shop"&&o.status==="pending"&&!o.seen?`<button class="newtag" type="button" data-newtag="${o.no}" title="Tap to mark as read">NEW</button>`:""}<div class="note">${o.date}${o.source==="shop"?" · Shop sale":""}${o.rev?" · Revised x"+o.rev:""}</div></td><td>${esc(o.name)}<div class="note">${esc(o.phone||"")}</div></td><td style="min-width:180px">${esc(o.lines)}</td><td class="price">${inr(o.total)}</td><td><code>${esc(o.utr||"–")}</code></td><td>${statusPill(o)}</td><td><div class="acts">${orderActions(o,i)}</div></td></tr>`).join(""):`<tr><td colspan="7" class="note">No orders yet.</td></tr>`}</tbody>`;
   renderGroupsAdmin();renderSaleForm();renderReport();
@@ -1107,6 +1110,7 @@ function custMsg(o){
 function orderActions(o,i){
   const x=[];
   if(o.status==="confirmed"||o.status==="shipped"||o.status==="cancelled")x.push(`<button class="ghost" data-inv="${esc(o.no)}">Invoice</button>`);
+  if(o.source==="shop"&&o.status!=="cancelled")x.push(`<button class="ghost" data-rcpt="${esc(o.no)}">Receipt</button>`);
   if(o.status!=="cancelled")x.push(`<button class="ghost" data-oedit="${esc(o.no)}">Edit / return</button>`);
   if((o.status==="confirmed"||o.status==="shipped")&&o.source!=="shop")x.push(`<button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel order"}</button>`);
   return orderActions0(o,i)+x.join("");
@@ -1130,11 +1134,11 @@ $("addDemo").onclick=()=>{let id=Math.max(0,...S.products.map(p=>p.id));SEED.for
 $("rmDemo").onclick=()=>{const n=S.products.filter(p=>p.demo).length;if(!n)return toast("No demo dresses to remove.");S.products=S.products.filter(p=>!p.demo);S.cart=S.cart.filter(l=>prod(l.id));save();renderAll();toast(n+" demo dresses removed")};
 
 /* ---------- general ---------- */
-["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
+["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim","lbScrim"].forEach(id=>$(id).addEventListener("click",e=>{if(e.target===$(id))$(id).hidden=true}));
 function view(admin){if(admin&&!isOwner())admin=false;$("shopView").hidden=admin;$("adminView").hidden=!admin;$("tabShop").setAttribute("aria-pressed",!admin);$("tabAdmin").setAttribute("aria-pressed",admin);window.scrollTo(0,0)}
 $("tabShop").onclick=()=>view(false);$("tabAdmin").onclick=()=>view(true);
 let tt;function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2000)}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim","lbScrim"].forEach(i=>$(i).hidden=true);closeCart()}});
 function renderSite(){
   const t=S.site;$("heroEyebrow").textContent=t.eyebrow;$("heroEyebrow").hidden=!t.eyebrow;$("heroH1").textContent=t.headline;$("heroP").textContent=t.intro;$("heroP").hidden=!t.intro;$("footTxt").textContent=t.footer;
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#siteForm"))return;
@@ -1197,12 +1201,170 @@ function orderAlert(list,test){
   $("oaView").onclick=()=>{stopAlert();if(!test){$("tabAdmin").click();showAdminTab("orders",true)}};
 }
 let SEEN=null;
+/* ===== STAGE 1: product codes, labels, billing (POS) with scanner, receipts ===== */
+const C128="212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112".split(",");
+function code128svg(text,h,mod){
+  const vals=[104];for(const ch of String(text)){const v=ch.charCodeAt(0)-32;if(v>=0&&v<=94)vals.push(v)}
+  let sum=vals[0];for(let i=1;i<vals.length;i++)sum+=vals[i]*i;vals.push(sum%103);vals.push(106);
+  let x=10,bars="";vals.forEach(v=>{const pat=C128[v];for(let i=0;i<pat.length;i++){const w=+pat[i];if(i%2===0)bars+=`<rect x="${x}" width="${w}" height="10"/>`;x+=w}});
+  const W=x+10;return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 10" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:${(W*mod).toFixed(2)}mm;height:${h}mm"><rect x="0" width="${W}" height="10" fill="#fff"/>${bars}</svg>`,w:W*mod}}
+function skuOf(p){return (p.sku&&String(p.sku).trim())||("VT"+String(p.id).padStart(4,"0"))}
+function bcOf(p,size){return skuOf(p)+"-"+size}
+function findByCode(raw){
+  const u=String(raw||"").trim().toUpperCase();if(!u)return null;const i=u.lastIndexOf("-");
+  if(i>0){const sk=u.slice(0,i),zz=u.slice(i+1);if(SIZES.includes(zz)){const p=S.products.find(p=>skuOf(p).toUpperCase()===sk);if(p)return{p,size:zz}}}
+  const p=S.products.find(p=>skuOf(p).toUpperCase()===u||String(p.barcode||"").toUpperCase()===u);
+  if(p){const av=SIZES.filter(z=>(p.stock[z]||0)>0);return{p,size:av.length===1?av[0]:null}}
+  return null}
+function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type="square";o.frequency.value=ok?1500:300;g.gain.value=.05;o.start();o.stop(a.currentTime+(ok?.08:.35))}catch(_){}}
+function printHTML(html,pageCss){
+  const pa=$("printArea");pa.innerHTML=html;let st=document.getElementById("pgStyle");if(st)st.remove();
+  st=document.createElement("style");st.id="pgStyle";st.textContent="@media print{#printArea{padding:0!important}}"+(pageCss||"");document.head.appendChild(st);
+  const done=()=>{window.removeEventListener("afterprint",done);const s2=document.getElementById("pgStyle");if(s2)s2.remove();pa.innerHTML=""};
+  window.addEventListener("afterprint",done);setTimeout(()=>window.print(),80)}
+
+/* ---------- labels ---------- */
+let LB=null;
+function labelHTML(p,size,W,H){
+  const code=bcOf(p,size),b=code128svg(code,Math.max(6,H-17),.25),nm=p.name.length>26?p.name.slice(0,25)+"…":p.name;
+  return `<div class="lab" style="width:${W}mm;height:${H}mm"><div class="l1">VASTRA BY THUSHALI</div><div class="l2">${esc(nm)}</div><div class="l3">${esc(sz(size))} · ₹${p.price}</div><div class="l4">${b.svg}</div><div class="l5">${esc(code)}</div></div>`}
+function openLabels(id){
+  const p=prod(id);if(!p)return;let d={w:50,h:30};try{d=JSON.parse(localStorage.getItem("vb_lbsize")||"")||d}catch(_){}
+  LB={id,w:+d.w||50,h:+d.h||30,n:Object.fromEntries(SIZES.map(z=>[z,p.stock[z]||0]))};drawLabels();$("lbScrim").hidden=false}
+function drawLabels(){
+  const p=prod(LB.id),first=SIZES.find(z=>LB.n[z]>0)||SIZES[0];
+  $("lbBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><div class="pane"><h2>Barcode labels</h2>
+  <p class="note" style="margin:-8px 0 0"><b>${esc(p.name)}</b> · code ${esc(skuOf(p))}. Choose how many labels for each size. The number starts at the stock you have.</p>
+  <div class="f4">${SIZES.map(z=>`<div class="fld"><label for="lb-${z}">${esc(sz(z))}</label><input id="lb-${z}" data-lbn="${z}" type="number" min="0" value="${LB.n[z]}"></div>`).join("")}</div>
+  <div class="f2"><div class="fld"><label for="lbW">Label width (mm)</label><input id="lbW" type="number" min="20" value="${LB.w}"></div><div class="fld"><label for="lbH">Label height (mm)</label><input id="lbH" type="number" min="15" value="${LB.h}"></div></div>
+  <div class="lbprev" id="lbPrev">${labelHTML(p,first,LB.w,LB.h)}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-lbprint>Print labels</button><button class="ghost" type="button" data-close>Close</button></div>
+  <p class="note" style="margin:0">In the print window choose your PeriPeri printer (Label mode). If the size looks wrong, set the paper size to the label size there.</p></div>`}
+function lbRead(){LB.w=+$("lbW").value||50;LB.h=+$("lbH").value||30;document.querySelectorAll("[data-lbn]").forEach(i=>LB.n[i.dataset.lbn]=Math.max(0,parseInt(i.value)||0));try{localStorage.setItem("vb_lbsize",JSON.stringify({w:LB.w,h:LB.h}))}catch(_){}}
+$("lbBox").addEventListener("input",()=>{lbRead();const p=prod(LB.id),first=SIZES.find(z=>LB.n[z]>0)||SIZES[0];$("lbPrev").innerHTML=labelHTML(p,first,LB.w,LB.h)});
+$("lbBox").addEventListener("click",e=>{
+  if(e.target.closest("[data-close]"))return $("lbScrim").hidden=true;
+  if(!e.target.closest("[data-lbprint]"))return;lbRead();const p=prod(LB.id);let h="";
+  SIZES.forEach(z=>{for(let i=0;i<Math.min(LB.n[z],200);i++)h+=labelHTML(p,z,LB.w,LB.h)});
+  if(!h)return toast("Enter how many labels to print.");
+  $("lbScrim").hidden=true;printHTML(`<div class="labs">${h}</div>`,`@page{size:${LB.w}mm ${LB.h}mm;margin:0}`)});
+$("stockTbl").addEventListener("click",e=>{const b=e.target.closest("[data-lbl]");if(b)openLabels(+b.dataset.lbl)});
+
+/* ---------- receipt ---------- */
+const RW=32;
+const asc=t=>String(t==null?"":t).replace(/₹/g,"Rs.").replace(/[×]/g,"x").replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"");
+function wrapTxt(t,w){const out=[];let line="";asc(t).split(/\s+/).forEach(wd=>{while(wd.length>w){if(line){out.push(line);line=""}out.push(wd.slice(0,w));wd=wd.slice(w)}if((line+" "+wd).trim().length>w){out.push(line);line=wd}else line=(line+" "+wd).trim()});if(line)out.push(line);return out}
+const pad2=(a,b)=>{a=asc(a);b=asc(b);return a+" ".repeat(Math.max(1,RW-a.length-b.length))+b};
+const money=n=>(Math.round((+n||0)*100)/100).toFixed(2);
+function rcptModel(o){
+  const L=[],c=t=>wrapTxt(t,RW).forEach(x=>L.push({t:x,a:"c"})),sep=()=>L.push({t:"-".repeat(RW)});
+  L.push({t:"VASTRA BY THUSHALI",a:"c",b:1,d:1});c(INV_STUDIO.name);(INV_STUDIO.lines||[]).forEach(c);if(INV_STUDIO.phone)c("Ph: "+INV_STUDIO.phone);if(INV_STUDIO.gstin)c("GSTIN: "+INV_STUDIO.gstin);
+  sep();L.push({t:"Bill: "+(o.inv||o.no)});L.push({t:"Date: "+(o.invDate||o.date||"")});if(o.cname)L.push({t:"Customer: "+asc(o.cname).slice(0,RW-10)});sep();
+  (o.items||[]).forEach(l=>{wrapTxt(l.name+" ("+sz(l.size)+")",RW).forEach(x=>L.push({t:x}));L.push({t:pad2("  "+l.qty+" x "+money(l.price),money(l.qty*l.price))})});
+  sep();const sub=(o.items||[]).reduce((a,l)=>a+l.qty*l.price,0);
+  if(+o.disc>0){L.push({t:pad2("Subtotal",money(sub))});L.push({t:pad2("Discount","-"+money(o.disc))})}
+  L.push({t:pad2("TOTAL Rs.",money(o.total)),b:1});L.push({t:"Paid by: "+asc(o.pay||"")});sep();
+  L.push({t:"All prices incl. GST",a:"c"});L.push({t:"Thank you! Visit again",a:"c",b:1});return L}
+function rcptHTML(o){return `<pre class="rcpt">${rcptModel(o).map(x=>esc(x.t)).join("\n")}</pre>`}
+function printReceiptPage(o){printHTML(rcptHTML(o),"@page{size:58mm auto;margin:2mm}")}
+let SERIAL=null;
+function rcptBytes(o){
+  const out=[],push=a=>a.forEach(b=>out.push(b)),txt=s=>push(Array.from(new TextEncoder().encode(asc(s)+"\n")));
+  push([0x1b,0x40]);
+  rcptModel(o).forEach(x=>{push([0x1b,0x61,x.a==="c"?1:0]);push([0x1b,0x45,x.b?1:0]);push([0x1d,0x21,x.d?0x11:0]);txt(x.t)});
+  push([0x1b,0x45,0,0x1b,0x61,0,0x1d,0x21,0]);push([0x1b,0x64,4]);return new Uint8Array(out)}
+async function serialConnect(){
+  if(!("serial" in navigator))throw new Error("nosupport");
+  let port=SERIAL;if(!port){const ps=await navigator.serial.getPorts();port=ps[0]||await navigator.serial.requestPort()}
+  if(!port.readable&&!port.writable)await port.open({baudRate:9600});
+  SERIAL=port;return port}
+async function serialPrint(o){
+  const port=await serialConnect(),bytes=rcptBytes(o),w=port.writable.getWriter();
+  try{for(let i=0;i<bytes.length;i+=256){await w.write(bytes.slice(i,i+256));await new Promise(r=>setTimeout(r,30))}}finally{w.releaseLock()}}
+async function printerPrint(o){
+  try{await serialPrint(o);toast("Receipt sent to the printer")}
+  catch(ex){console.error(ex);if(ex&&ex.message==="nosupport"){toast("Direct printing needs Chrome or Edge on a computer. Opening normal print.")}else if(ex&&ex.name==="NotFoundError"){return toast("No printer chosen.")}else{SERIAL=null;toast("Could not reach the printer. Opening normal print.")}printReceiptPage(o)}}
+
+/* ---------- billing (POS) ---------- */
+const POS={lines:[],disc:0,pay:"Cash",date:"",name:"",phone:"",last:null,msg:"Ready. Scan a label, or add a dress below.",ok:true,pick:null,auto:false};
+try{POS.auto=localStorage.getItem("vb_autoprint")==="1"}catch(_){}
+function posTotals(){const sub=POS.lines.reduce((a,l)=>a+l.qty*(+l.price||0),0),disc=Math.min(sub,Math.max(0,+POS.disc||0));return{sub,disc,total:Math.round(sub-disc)}}
+function posAdd(p,size,n){const have=p.stock[size]||0,ex=POS.lines.find(l=>l.id===p.id&&l.size===size),q=(ex?ex.qty:0)+(n||1);if(q>have)return false;if(ex)ex.qty=q;else POS.lines.push({id:p.id,size,qty:n||1,price:p.price});return true}
+function posSay(m,ok){POS.msg=m;POS.ok=ok;beep(ok);renderPOS(true)}
+function posScan(code){
+  POS.pick=null;const r=findByCode(code);if(!r)return posSay("Code not found: "+code,false);
+  if(!r.size){POS.pick=r.p.id;return posSay(r.p.name+": tap a size",true)}
+  if(!posAdd(r.p,r.size))return posSay(r.p.name+" ("+sz(r.size)+"): no more in stock",false);
+  posSay("Added: "+r.p.name+" · "+sz(r.size),true)}
+function renderSaleForm(){try{renderPOS()}catch(_){}}
+function renderPOS(focus){
+  const box=$("posBox");if(!box)return;const act=document.activeElement,keep=act&&box.contains(act)&&act.id&&act.id!=="posScan"?act.id:null;
+  const t=posTotals(),pk=POS.pick&&prod(POS.pick);if(!POS.date)POS.date=isoDay(new Date());
+  const selD=($("posDress")||{}).value,dp=prod(+selD)||S.products[0];
+  box.innerHTML=`<div class="posgrid"><div class="posleft">
+   <div class="scanbox"><label for="posScan">Scan a barcode label</label><input id="posScan" autocomplete="off" placeholder="Click here, then scan with the scanner…" aria-label="Scan barcode"><div class="posmsg ${POS.ok?"ok":"bad"}" id="posMsg" role="status">${esc(POS.msg)}</div>
+   ${pk?`<div class="pick">${SIZES.map(z=>`<button type="button" class="ghost" data-pick="${z}" ${(pk.stock[z]||0)>0?"":"disabled"}>${esc(sz(z))} (${pk.stock[z]||0})</button>`).join("")}</div>`:""}</div>
+   <div class="posadd"><div class="lbl">Or add by hand</div><div class="f2"><select id="posDress" aria-label="Dress">${S.products.map(p=>`<option value="${p.id}" ${dp&&dp.id===p.id?"selected":""}>${esc(p.name)} · ${esc(skuOf(p))}</option>`).join("")}</select>
+   <select id="posSize" aria-label="Size">${dp?SIZES.filter(z=>(dp.stock[z]||0)>0).map(z=>`<option value="${z}">${esc(sz(z))} (${dp.stock[z]} left)</option>`).join(""):""}</select></div><button class="ghost" type="button" data-posadd>Add to bill</button></div>
+   <div class="poscart">${POS.lines.length?POS.lines.map((l,i)=>{const p=prod(l.id);return `<div class="pl"><div class="pn"><b>${esc(p?p.name:"(removed)")}</b><span class="note">${esc(sz(l.size))}</span></div><div class="pq"><button type="button" class="ghost" data-pq="${i}" data-d="-1" aria-label="Less">−</button><b>${l.qty}</b><button type="button" class="ghost" data-pq="${i}" data-d="1" aria-label="More">+</button></div><div class="pp"><input id="pp-${i}" data-ppr="${i}" type="number" min="0" value="${l.price}" aria-label="Price"></div><div class="pt">${inr(l.qty*l.price)}</div><button type="button" class="ghost danger" data-prm="${i}" aria-label="Remove">×</button></div>`}).join(""):`<p class="note">The bill is empty. Scan the first dress.</p>`}</div>
+  </div><div class="posright">
+   <div class="ptot"><div><span>Subtotal</span><b id="psub">${inr(t.sub)}</b></div><div><span>Discount (₹)</span><input id="pdisc" type="number" min="0" value="${POS.disc||""}" placeholder="0" aria-label="Discount"></div><div class="grand"><span>Total</span><b id="ptotal">${inr(t.total)}</b></div></div>
+   <div class="f2"><div class="fld"><label for="ppay">Paid by</label><select id="ppay">${["Cash","UPI","Card"].map(m=>`<option ${POS.pay===m?"selected":""}>${m}</option>`).join("")}</select></div><div class="fld"><label for="pdate">Date</label><input id="pdate" type="date" value="${POS.date}"></div></div>
+   <div class="f2"><div class="fld"><label for="pname">Customer name (optional)</label><input id="pname" value="${esc(POS.name)}"></div><div class="fld"><label for="pphone">Mobile (optional)</label><input id="pphone" type="tel" value="${esc(POS.phone)}"></div></div>
+   <button class="primary full" type="button" data-poscomplete ${POS.lines.length?"":"disabled"}>Complete sale · ${inr(t.total)}</button>
+   <label class="chk"><input type="checkbox" id="pauto" ${POS.auto?"checked":""}> Print the receipt automatically</label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" data-printerconn>🖨 Connect receipt printer</button><button class="ghost" type="button" data-posclear ${POS.lines.length?"":"disabled"}>Clear bill</button></div>
+   ${POS.last?`<div class="signedin lastsale"><b>Last sale ${esc(POS.last.inv||POS.last.no)}</b><span>${inr(POS.last.total)} · ${esc(POS.last.lines)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" data-rcptprint>Print receipt (printer)</button><button class="ghost" type="button" data-rcptpage>Receipt (normal print)</button><button class="ghost" type="button" data-invlast>A4 invoice</button></div></div>`:""}
+  </div></div>`;
+  if(keep&&$(keep)){$(keep).focus()}else if(focus!==false){const i=$("posScan");if(i)i.focus()}}
+async function posComplete(){
+  if(!isOwner())return posSay("Sign in as owner to record sales.",false);
+  if(!POS.lines.length)return posSay("Add at least one dress.",false);
+  for(const l of POS.lines){const p=prod(l.id);if(!p||l.qty>(p.stock[l.size]||0))return posSay("Not enough stock for "+(p?p.name:"a dress")+" ("+sz(l.size)+").",false);if(!(+l.price>=0))return posSay("Check the price.",false)}
+  const t=posTotals(),dv=POS.date||isoDay(new Date()),dt=new Date(dv+"T12:00:00"),z=n=>String(n).padStart(2,"0");
+  const no="VS-"+String(dt.getFullYear()).slice(2)+z(dt.getMonth()+1)+z(dt.getDate())+"-"+Math.floor(1000+Math.random()*9000);
+  const items=POS.lines.map(l=>({id:l.id,size:l.size,qty:l.qty,name:prod(l.id).name,price:+l.price}));
+  const o={no,ts:dt.getTime(),email:"",cname:POS.name.trim(),name:POS.name.trim()||"Walk-in customer",phone:POS.phone.trim(),addr:"",state:"",items,
+    lines:items.map(l=>`${l.name} (${sz(l.size)})${l.qty>1?" ×"+l.qty:""}`).join(", "),sub:Math.round(t.sub),del:0,total:t.total,disc:Math.round(t.disc),code:"",pay:POS.pay,utr:"",status:"confirmed",source:"shop",
+    date:dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+  const btn=document.querySelector("[data-poscomplete]");if(btn){btn.disabled=true;btn.textContent="Saving…"}
+  try{await ensureInv(o,new Date(dv+"T12:00:00+05:30"));await FBI.placeOrder(o)}
+  catch(ex){console.error(ex);POS.msg="Couldn't save the sale. Check your internet and that the latest Firestore rules are published.";POS.ok=false;beep(false);return renderPOS(true)}
+  POS.last=o;POS.lines=[];POS.disc=0;POS.name="";POS.phone="";POS.pick=null;POS.msg="Sale saved. Stock updated.";POS.ok=true;beep(true);renderPOS(true);
+  if(POS.auto&&SERIAL)printerPrint(o)}
+(function(){const box=$("posBox");if(!box)return;
+ box.addEventListener("keydown",e=>{if(e.target.id==="posScan"&&e.key==="Enter"){e.preventDefault();const v=e.target.value;e.target.value="";if(v.trim())posScan(v)}});
+ box.addEventListener("input",e=>{const i=e.target;
+   if(i.id==="pdisc"){POS.disc=+i.value||0;const t=posTotals();$("ptotal").textContent=inr(t.total);const b=document.querySelector("[data-poscomplete]");if(b)b.textContent="Complete sale · "+inr(t.total)}
+   else if(i.id==="pname")POS.name=i.value;else if(i.id==="pphone")POS.phone=i.value;
+   else if(i.dataset&&i.dataset.ppr!==undefined){POS.lines[+i.dataset.ppr].price=+i.value||0}});
+ box.addEventListener("change",e=>{const i=e.target;
+   if(i.id==="ppay")POS.pay=i.value;else if(i.id==="pdate")POS.date=i.value;
+   else if(i.id==="pauto"){POS.auto=i.checked;try{localStorage.setItem("vb_autoprint",i.checked?"1":"0")}catch(_){}}
+   else if(i.id==="posDress")renderPOS(false);
+   else if(i.dataset&&i.dataset.ppr!==undefined)renderPOS(false)});
+ box.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+   if(b.dataset.pick){const p=prod(POS.pick);POS.pick=null;if(p&&!posAdd(p,b.dataset.pick))return posSay("No more in stock for that size.",false);return posSay("Added: "+p.name+" · "+sz(b.dataset.pick),true)}
+   if(b.dataset.pq!==undefined){const l=POS.lines[+b.dataset.pq],p=prod(l.id),n=l.qty+(+b.dataset.d);if(n<1)return;if(p&&n>(p.stock[l.size]||0))return posSay("No more in stock.",false);l.qty=n;return renderPOS(false)}
+   if(b.dataset.prm!==undefined){POS.lines.splice(+b.dataset.prm,1);return renderPOS(true)}
+   if(b.dataset.posadd!==undefined){const p=prod(+$("posDress").value),z=$("posSize").value;if(!p||!z)return posSay("Choose a dress and a size that is in stock.",false);if(!posAdd(p,z))return posSay("No more in stock for that size.",false);return posSay("Added: "+p.name+" · "+sz(z),true)}
+   if(b.dataset.poscomplete!==undefined)return posComplete();
+   if(b.dataset.posclear!==undefined){POS.lines=[];POS.disc=0;POS.pick=null;return renderPOS(true)}
+   if(b.dataset.printerconn!==undefined){try{await serialConnect();toast("Printer connected")}catch(ex){toast(ex&&ex.message==="nosupport"?"Use Chrome or Edge on the computer for direct printing.":"Printer not connected. Pair it in Windows Bluetooth first.")}return}
+   if(b.dataset.rcptprint!==undefined)return printerPrint(POS.last);
+   if(b.dataset.rcptpage!==undefined)return printReceiptPage(POS.last);
+   if(b.dataset.invlast!==undefined)return printInvoice(POS.last)});
+ box.addEventListener("focusin",()=>{});
+})();
+$("ordersTbl").addEventListener("click",e=>{const b=e.target.closest("[data-rcpt]");if(!b)return;const o=S.orders.find(x=>x.no===b.dataset.rcpt);if(o)printerPrint(o)});
+/* ===== end STAGE 1 ===== */
 /* ---------- owner tabs ---------- */
 function showAdminTab(t,scroll){
   try{if(!document.querySelector('[data-atab="'+t+'"]'))t="stock"}catch(_){t="stock"}
   document.querySelectorAll("#adminView [data-pane]").forEach(el=>el.classList.toggle("pane-off",el.dataset.pane!==t));
   document.querySelectorAll("[data-atab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.atab===t));
   try{localStorage.setItem("vb_atab",t)}catch(_){}
+  if(t==="sale")setTimeout(()=>{const i=document.getElementById("posScan");if(i)i.focus()},60);
   const b=document.querySelector('[data-atab="'+t+'"]');if(b&&b.scrollIntoView)b.scrollIntoView({block:"nearest",inline:"center"});
   if(scroll){const a=document.querySelector(".atabs");if(a)a.scrollIntoView({behavior:"smooth",block:"start"})}}
 document.querySelector(".atabs").addEventListener("click",e=>{const b=e.target.closest("[data-atab]");if(b)showAdminTab(b.dataset.atab)});
@@ -1323,37 +1485,6 @@ $("oeBox").addEventListener("submit",e=>{
 
 /* ---------- Shop sales & monthly report ---------- */
 const isoDay=d=>{const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())};
-function renderSaleForm(){
-  const ds=$("sDress");if(!ds)return;const keepD=ds.value,keepS=$("sSize").value;
-  ds.innerHTML=S.products.length?S.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(""):`<option value="">No dresses yet</option>`;
-  if(keepD&&S.products.some(p=>String(p.id)===keepD))ds.value=keepD;
-  const p=prod(+ds.value);
-  $("sSize").innerHTML=p?SIZES.map(z=>`<option value="${z}" ${(p.stock[z]||0)<=0?"disabled":""}>${sz(z)} (${p.stock[z]||0} left)</option>`).join(""):"";
-  if(p){if(keepS&&(p.stock[keepS]||0)>0)$("sSize").value=keepS;else{const f=SIZES.find(z=>(p.stock[z]||0)>0);if(f)$("sSize").value=f}}
-  if(!$("sDate").value)$("sDate").value=isoDay(new Date());
-  if(!$("sPrice").value&&p)$("sPrice").value=p.price;
-  saleTotal();
-}
-function saleTotal(){const q=parseInt($("sQty").value)||0,pr=parseFloat($("sPrice").value)||0;$("sTotal").textContent=q&&pr?"Total: "+inr(q*pr):""}
-$("sDress").addEventListener("change",()=>{const p=prod(+$("sDress").value);if(p)$("sPrice").value=p.price;renderSaleForm()});
-["sQty","sPrice"].forEach(i=>$(i).addEventListener("input",saleTotal));
-$("saleForm").addEventListener("submit",async e=>{
-  e.preventDefault();const err=m=>{$("sErr").textContent=m;$("sErr").hidden=!m};err("");
-  if(!isOwner())return err("Sign in as owner to record sales.");
-  const p=prod(+$("sDress").value),size=$("sSize").value,qty=parseInt($("sQty").value)||0,price=parseFloat($("sPrice").value);
-  if(!p)return err("Choose a dress.");if(!size)return err("This dress has no stock left.");
-  if(qty<1)return err("Enter how many pieces were sold.");if(qty>(p.stock[size]||0))return err("Only "+(p.stock[size]||0)+" pieces left in size "+size+".");
-  if(!(price>=0))return err("Enter the price.");
-  const dv=$("sDate").value||isoDay(new Date()),dt=new Date(dv+"T12:00:00"),z=n=>String(n).padStart(2,"0");
-  const no="VS-"+String(dt.getFullYear()).slice(2)+z(dt.getMonth()+1)+z(dt.getDate())+"-"+Math.floor(1000+Math.random()*9000);
-  const o={no,ts:dt.getTime(),email:"",cname:$("sName").value.trim(),name:$("sName").value.trim()||"Walk-in customer",phone:$("sPhone").value.trim(),addr:"",state:"",
-    items:[{id:p.id,size,qty,name:p.name,price}],lines:`${p.name} (${sz(size)})${qty>1?" ×"+qty:""}`,sub:Math.round(price*qty),del:0,total:Math.round(price*qty),disc:0,code:"",pay:$("sPay").value,utr:"",status:"confirmed",source:"shop",
-    date:dt.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
-  const b=$("sBtn");b.disabled=true;b.textContent="Saving…";
-  try{await ensureInv(o,new Date(dv+"T12:00:00+05:30"));await FBI.placeOrder(o);toast("Sale recorded. Stock updated.");$("sQty").value=1;$("sName").value="";$("sPhone").value=""}
-  catch(ex){console.error(ex);err("Couldn't save the sale. Check your internet and that the latest Firestore rules are published.")}
-  b.disabled=false;b.textContent="Record sale";
-});
 function repData(){
   const m=$("repMonth").value||isoDay(new Date()).slice(0,7),[Y,M]=m.split("-").map(Number);
   const rows=S.orders.filter(o=>{if(!(o.status==="confirmed"||o.status==="shipped"))return false;const d=new Date(o.ts||0);return d.getFullYear()===Y&&d.getMonth()+1===M}).sort((a,b)=>(a.ts||0)-(b.ts||0));
