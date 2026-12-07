@@ -112,6 +112,7 @@ h1{font-family:var(--display);font-weight:600;font-size:clamp(34px,6vw,56px);lin
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:10px;width:100%}
 .fld textarea{resize:vertical;min-height:70px}
 .fld input[type=color]{padding:3px;height:42px}
+.pwrap{position:relative}.pwrap input{padding-right:48px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:var(--wine,#6E0F23);cursor:pointer;border-radius:50%}.eye:active{background:rgba(110,15,35,.08)}
 .seg{display:flex;border-bottom:1px solid var(--line);gap:18px}
 .seg button{border:0;background:none;padding:8px 0;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .seg button[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
@@ -848,15 +849,17 @@ const STATUS={pending:["Checking payment","b-low"],confirmed:["Confirmed","b-ok"
 const statusPill=o=>{const [t,c]=STATUS[o.status||"confirmed"];return `<span class="pill ${c}">${t}</span>`};
 
 /* ---------- account ---------- */
-let acMode="in",acReturn=false;
+let acMode="in",acReturn=false,askAddr=false,acPrompt=false;
+function maybeAsk(){if(!askAddr)return;askAddr=false;if(ADMIN_EMAILS.includes(S.me))return;const p=S.profile;if(!p||!p.addrAt||Date.now()-p.addrAt>30*864e5){acPrompt=true;openAccount("in")}}
 function renderAcctBtn(){const u=me();$("viewTabs").hidden=!isOwner();if(!isOwner()&&!$("adminView").hidden)view(false);$("openAcct").innerHTML=u?`<span class="av">${esc(u.name[0]||"?")}</span>${esc(u.name.split(" ")[0])}`:"Sign in"}
+const EYE_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19C5.5 19 1.5 12 1.5 12a18.8 18.8 0 0 1 4.6-5.4M9.9 5.2A9.9 9.9 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
 function openAccount(mode,ret){acMode=mode||"in";acReturn=!!ret;drawAccount();$("acScrim").hidden=false}
 function drawAccount(){
   const u=me();
   if(u){
     const mine=S.orders.filter(o=>o.email===u.email);
     $("acBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><form class="pane" id="profForm" novalidate>
-      <h2>My account</h2><p class="note" style="margin:-8px 0 0">${esc(u.email)}</p>
+      <h2>My account</h2><p class="note" style="margin:-8px 0 0">${esc(u.email)}</p>${acPrompt?`<div class="signedin"><span>Is your address still correct? Update it if it changed, or just close this box.</span></div>`:""}
       ${ADMIN_EMAILS.includes(S.me)&&!S.verified?`<div class="signedin" style="display:grid;gap:8px"><span><b>Verify your email to open the Owner dashboard.</b> We sent a link to ${esc(u.email)}. Tap it, then come back and press the button.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-verified>I have verified</button><button type="button" class="ghost" data-resend>Resend email</button></div></div>`:""}
       <div class="lbl">Saved details</div>
       <div class="f2"><div class="fld"><label for="pName">Full name</label><input id="pName" value="${esc(u.name)}"></div><div class="fld"><label for="pPhone">Mobile</label><input id="pPhone" value="${esc(u.phone)}"></div></div>
@@ -866,8 +869,8 @@ function drawAccount(){
       ${mine.length?mine.map(o=>`<div class="signedin" style="display:grid;gap:2px"><div class="row"><b>${o.no}</b><span class="price">${inr(o.total)}</span></div><span class="note">${o.date} · UPI ref ${esc(o.utr||"–")} · ${statusPill(o)}</span><span style="font-size:13px">${esc(o.lines||o.items+" items")}</span>${(o.status==="confirmed"||o.status==="shipped")?`<button type="button" class="ghost" data-inv="${esc(o.no)}" style="justify-self:start;margin-top:4px">Download invoice (PDF)</button>`:""}</div>`).join(""):`<p class="note" style="margin:0">No orders yet.</p>`}
     </form>`;
     $("profForm").onsubmit=async e=>{e.preventDefault();const ph=waNum($("pPhone").value);if(ph.length!==12)return toast("Enter a 10-digit mobile number.");
-      const np={name:$("pName").value.trim()||u.name,email:S.me,phone:$("pPhone").value.trim(),addr:$("pAddr").value.trim(),emirate:$("pEm").value};
-      try{await FBI.saveProfile(np);S.profile=np;renderAcctBtn();renderAdmin();toast("Details saved")}catch(err){console.error(err);toast("Couldn't save your details. Please try again.")}};
+      const np={name:$("pName").value.trim()||u.name,email:S.me,phone:$("pPhone").value.trim(),addr:$("pAddr").value.trim(),emirate:$("pEm").value,addrAt:Date.now()};
+      try{await FBI.saveProfile(np);S.profile=np;acPrompt=false;renderAcctBtn();renderAdmin();toast("Details saved");$("acScrim").hidden=true}catch(err){console.error(err);toast("Couldn't save your details. Please try again.")}};
     return;
   }
   const up=acMode==="up";
@@ -876,7 +879,7 @@ function drawAccount(){
     <div class="seg" role="group"><button type="button" data-mode="in" aria-pressed="${!up}">Sign in</button><button type="button" data-mode="up" aria-pressed="${up}">Create account</button></div>
     ${up?`<div class="fld"><label for="aName">Full name</label><input id="aName" autocomplete="name"></div><div class="fld"><label for="aPhone">Mobile</label><input id="aPhone" placeholder="+91 98765 43210" autocomplete="tel"></div>`:""}
     <div class="fld"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" ></div>
-    <div class="fld"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="${up?"new-password":"current-password"}" ></div>
+    <div class="fld"><label for="aPass">Password</label><div class="pwrap"><input id="aPass" type="password" autocomplete="${up?"new-password":"current-password"}"><button type="button" class="eye" data-eye aria-label="Show password" aria-pressed="false">${EYE_ON}</button></div></div>
     <p class="err" id="aErr" hidden></p>
     <button class="primary full" type="submit">${up?"Create account":"Sign in"}</button>
     <p class="note" style="margin:0">${up?"Save your address, check out faster and track your orders. We'll email you a link to verify your address.":`<button type="button" class="link" data-forgot>Forgot password?</button>`}</p>
@@ -893,14 +896,14 @@ function drawAccount(){
       const name=$("aName").value.trim();if(!name)return err("Add your full name.");
       if(pass.length<6)return err("Use a password of at least 6 characters.");
       if(waNum($("aPhone").value).length!==12)return err("Enter a 10-digit mobile number.");
-      prof={name,email,phone:$("aPhone").value.trim(),addr:"",emirate:"Maharashtra"};
+      prof={name,email,phone:$("aPhone").value.trim(),addr:"",emirate:"Maharashtra",addrAt:Date.now()};
     }
     btn.disabled=true;
     try{const r=up?await FBI.signUp(email,pass,prof):await FBI.signIn(email,pass);if(S.me!==r.email)applyAuth(r);if(up)S.profile=prof}
     catch(ex){return err(authMsg(ex))}
     renderAcctBtn();renderAdmin();
     toast(up?"Account created. Check your email to verify it.":(ADMIN_EMAILS.includes(email)&&!S.verified?"Signed in. Verify your email to open Owner.":"Signed in"));
-    if(acReturn){$("acScrim").hidden=true;openCheckout()}else drawAccount();
+    if(acReturn){$("acScrim").hidden=true;openCheckout()}else if(up)drawAccount();else{$("acScrim").hidden=true;askAddr=true;if(S.profile)maybeAsk()}
   };
 }
 function authMsg(e){const c=(e&&e.code)||"";
@@ -913,7 +916,8 @@ function authMsg(e){const c=(e&&e.code)||"";
 $("openAcct").onclick=()=>openAccount("in");
 $("acBox").onclick=e=>{
   const iv=e.target.closest("[data-inv]");if(iv){const o=S.orders.find(x=>x.no===iv.dataset.inv);if(o&&(o.status==="confirmed"||o.status==="shipped")&&(isOwner()||o.email===S.me))printInvoice(o);return}
-  if(e.target.closest("[data-close]"))return $("acScrim").hidden=true;
+  if(e.target.closest("[data-close]")){if(acPrompt){acPrompt=false;try{FBI.saveProfile({email:S.me,addrAt:Date.now()}).catch(()=>{})}catch(_){}}return $("acScrim").hidden=true}
+  const ey=e.target.closest("[data-eye]");if(ey){const i=$("aPass"),sh=i.type==="password";i.type=sh?"text":"password";ey.setAttribute("aria-pressed",sh);ey.setAttribute("aria-label",sh?"Hide password":"Show password");ey.innerHTML=sh?EYE_OFF:EYE_ON;return}
   const m=e.target.closest("[data-mode]");if(m){acMode=m.dataset.mode;drawAccount()}
   if(e.target.closest("[data-out]")){if(window.FBI)FBI.signOut();applyAuth(null);$("acScrim").hidden=true;toast("Signed out")}
   if(e.target.closest("[data-forgot]")){const em=$("aEmail").value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return toast("Type your email above first.");
@@ -1339,7 +1343,7 @@ function onFB(api){
     products(list){S.products=list.map(migrateP);R.products=new Map(S.products.map(p=>[p.id,JSON.stringify(p)]));S.ready.products=true;S.fail=false;renderGroups();renderChips();renderGrid();renderCart();renderAdmin();if(isOwner())setTimeout(migratePhotos,600)},
     main(d){const m=d||{};S.categories=Array.isArray(m.categories)?m.categories:[...DEFAULT_CATS];S.groups=Array.isArray(m.groups)&&m.groups.length?m.groups:JSON.parse(JSON.stringify(DEFAULT_GROUPS));S.site=m.site?{...SITE_DEFAULT,...m.site}:{...SITE_DEFAULT};S.offers=Array.isArray(m.offers)?m.offers:JSON.parse(JSON.stringify(OFFERS_DEFAULT));R.main=JSON.stringify(mainObj());S.ready.main=true;renderSite();renderAnnounce();renderOffers();renderGroups();renderChips();renderGrid();renderCart();renderAdmin()},
     auth(u){applyAuth(u)},
-    profile(d){S.profile=d;renderAcctBtn();refreshAcct()},
+    profile(d){S.profile=d;renderAcctBtn();refreshAcct();maybeAsk()},
     orders(list){detectNewOrders(list);S.orders=list.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));R.orders=new Map(S.orders.map(o=>[o.no,JSON.stringify(o)]));renderAdmin();refreshAcct()},
     users(list){S.users=list;renderAdmin()},
     error(w,e){console.error(w,e);if(w==="products"&&!S.ready.products){S.fail=true;renderGrid()}}
