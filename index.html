@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6E0F23"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vastra"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style id="pgDef">@media print{@page{margin:10mm}}</style></head><body>
 <title>Vastra by Thushali</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -316,7 +316,7 @@ h1{color:var(--ink)}
 .lbprev{display:grid;place-items:center;padding:14px;background:#f3efe9;border-radius:12px;overflow:auto}
 .lab{box-sizing:border-box;padding:1.2mm 1.5mm;overflow:hidden;text-align:center;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;page-break-after:always;break-after:page}
 .lab .l1{font-size:5.5pt;letter-spacing:.12em}.lab .l2{font-size:8pt;font-weight:700;line-height:1.1}.lab .l3{font-size:9pt;font-weight:700}.lab .l4{line-height:0}.lab .l5{font-size:6pt;letter-spacing:.06em}
-.lab svg{max-width:100%}
+.lab svg{max-width:100%}.labrot{position:relative;overflow:hidden;page-break-after:always;break-after:page}.labrot .lab{page-break-after:auto;break-after:auto}.labs>:last-child{page-break-after:auto;break-after:auto}
 .rcpt{font:7pt/1.25 "Courier New",monospace;white-space:pre;margin:0;color:#000}
 /* ===== owner tabs ===== */
 .atabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:6px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -387,7 +387,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
   .trow input[type=search]{flex:1 1 100%}
 }
 @media print{.wa-float,.oalert{display:none!important}}
-@media print{html,body{background:#fff!important}@page{margin:10mm}}
+@media print{html,body{background:#fff!important}}
 .heart{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:18px;color:#7A1F45;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;line-height:1}
 .heart.on{color:#B3261E}
 .card{position:relative}
@@ -1251,36 +1251,40 @@ function findByCode(raw){
   return null}
 function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.type="square";o.frequency.value=ok?1500:300;g.gain.value=.05;o.start();o.stop(a.currentTime+(ok?.08:.35))}catch(_){}}
 function printHTML(html,pageCss){
-  const pa=$("printArea");pa.innerHTML=html;let st=document.getElementById("pgStyle");if(st)st.remove();
-  st=document.createElement("style");st.id="pgStyle";st.textContent="@media print{#printArea{padding:0!important}}"+(pageCss||"");document.head.appendChild(st);
-  const done=()=>{window.removeEventListener("afterprint",done);const s2=document.getElementById("pgStyle");if(s2)s2.remove();pa.innerHTML=""};
+  const pa=$("printArea");pa.innerHTML=html;const pd=document.getElementById("pgDef");if(pd)pd.disabled=true;let st=document.getElementById("pgStyle");if(st)st.remove();
+  st=document.createElement("style");st.id="pgStyle";st.textContent="@media print{#printArea{padding:0!important}"+(pageCss||"")+"}";document.head.appendChild(st);
+  const done=()=>{window.removeEventListener("afterprint",done);if(pd)pd.disabled=false;const s2=document.getElementById("pgStyle");if(s2)s2.remove();pa.innerHTML=""};
   window.addEventListener("afterprint",done);setTimeout(()=>window.print(),80)}
 
 /* ---------- labels ---------- */
 let LB=null;
 function labelHTML(p,size,W,H){
   const code=bcOf(p,size),b=code128svg(code,Math.max(6,H-17),.25),nm=p.name.length>26?p.name.slice(0,25)+"…":p.name;
-  return `<div class="lab" style="width:${W}mm;height:${H}mm"><div class="l1">VASTRA BY THUSHALI</div><div class="l2">${esc(nm)}</div><div class="l3">${esc(sz(size))} · ₹${p.price}</div><div class="l4">${b.svg}</div><div class="l5">${esc(code)}</div></div>`}
+  return `<div class="lab" style="width:${W}mm;height:${H-0.4}mm"><div class="l1">VASTRA BY THUSHALI</div><div class="l2">${esc(nm)}</div><div class="l3">${esc(sz(size))} · ₹${p.price}</div><div class="l4">${b.svg}</div><div class="l5">${esc(code)}</div></div>`}
+function labelOut(p,size,W,H,rot){const l=labelHTML(p,size,W,H);if(!rot)return l;
+  const tr=rot===90?`translateX(${H}mm) rotate(90deg)`:`translateY(${W}mm) rotate(-90deg)`;
+  return `<div class="labrot" style="width:${H}mm;height:${W}mm"><div style="width:${W}mm;height:${H}mm;position:absolute;left:0;top:0;transform-origin:0 0;transform:${tr}">${l}</div></div>`}
 function openLabels(id){
-  const p=prod(id);if(!p)return;let d={w:50,h:30};try{d=JSON.parse(localStorage.getItem("vb_lbsize")||"")||d}catch(_){}
-  LB={id,w:+d.w||50,h:+d.h||30,n:Object.fromEntries(SIZES.map(z=>[z,p.stock[z]||0]))};drawLabels();$("lbScrim").hidden=false}
+  const p=prod(id);if(!p)return;let d={w:50,h:25,rot:0};try{d=JSON.parse(localStorage.getItem("vb_lbsize2")||"")||d}catch(_){}
+  LB={id,w:+d.w||50,h:+d.h||25,rot:+d.rot||0,n:Object.fromEntries(SIZES.map(z=>[z,p.stock[z]||0]))};drawLabels();$("lbScrim").hidden=false}
 function drawLabels(){
   const p=prod(LB.id),first=SIZES.find(z=>LB.n[z]>0)||SIZES[0];
   $("lbBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><div class="pane"><h2>Barcode labels</h2>
   <p class="note" style="margin:-8px 0 0"><b>${esc(p.name)}</b> · code ${esc(skuOf(p))}. Choose how many labels for each size. The number starts at the stock you have.</p>
   <div class="f4">${SIZES.map(z=>`<div class="fld"><label for="lb-${z}">${esc(sz(z))}</label><input id="lb-${z}" data-lbn="${z}" type="number" min="0" value="${LB.n[z]}"></div>`).join("")}</div>
   <div class="f2"><div class="fld"><label for="lbW">Label width (mm)</label><input id="lbW" type="number" min="20" value="${LB.w}"></div><div class="fld"><label for="lbH">Label height (mm)</label><input id="lbH" type="number" min="15" value="${LB.h}"></div></div>
+  <div class="fld"><label for="lbRot">Turn the print (use if it comes out sideways)</label><select id="lbRot"><option value="0" ${LB.rot===0?"selected":""}>Normal</option><option value="90" ${LB.rot===90?"selected":""}>Turn right</option><option value="270" ${LB.rot===270?"selected":""}>Turn left</option></select></div>
   <div class="lbprev" id="lbPrev">${labelHTML(p,first,LB.w,LB.h)}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-lbprint>Print labels</button><button class="ghost" type="button" data-close>Close</button></div>
-  <p class="note" style="margin:0">In the print window choose your PeriPeri printer (Label mode). If the size looks wrong, set the paper size to the label size there.</p></div>`}
-function lbRead(){LB.w=+$("lbW").value||50;LB.h=+$("lbH").value||30;document.querySelectorAll("[data-lbn]").forEach(i=>LB.n[i.dataset.lbn]=Math.max(0,parseInt(i.value)||0));try{localStorage.setItem("vb_lbsize",JSON.stringify({w:LB.w,h:LB.h}))}catch(_){}}
+  <p class="note" style="margin:0">In the print window: choose the PeriPeri printer, set <b>Margins: None</b>, <b>Scale: 100</b> and the <b>paper size</b> to your label size (default here: 50 × 25 mm). Print one label first as a test.</p></div>`}
+function lbRead(){LB.w=+$("lbW").value||50;LB.h=+$("lbH").value||25;if($("lbRot"))LB.rot=+$("lbRot").value;document.querySelectorAll("[data-lbn]").forEach(i=>LB.n[i.dataset.lbn]=Math.max(0,parseInt(i.value)||0));try{localStorage.setItem("vb_lbsize2",JSON.stringify({w:LB.w,h:LB.h,rot:LB.rot}))}catch(_){}}
 $("lbBox").addEventListener("input",()=>{lbRead();const p=prod(LB.id),first=SIZES.find(z=>LB.n[z]>0)||SIZES[0];$("lbPrev").innerHTML=labelHTML(p,first,LB.w,LB.h)});
 $("lbBox").addEventListener("click",e=>{
   if(e.target.closest("[data-close]"))return $("lbScrim").hidden=true;
   if(!e.target.closest("[data-lbprint]"))return;lbRead();const p=prod(LB.id);let h="";
-  SIZES.forEach(z=>{for(let i=0;i<Math.min(LB.n[z],200);i++)h+=labelHTML(p,z,LB.w,LB.h)});
+  SIZES.forEach(z=>{for(let i=0;i<Math.min(LB.n[z],200);i++)h+=labelOut(p,z,LB.w,LB.h,LB.rot)});
   if(!h)return toast("Enter how many labels to print.");
-  $("lbScrim").hidden=true;printHTML(`<div class="labs">${h}</div>`,`@page{size:${LB.w}mm ${LB.h}mm;margin:0}`)});
+  $("lbScrim").hidden=true;printHTML(`<div class="labs">${h}</div>`,LB.rot?`@page{size:${LB.h}mm ${LB.w}mm;margin:0}`:`@page{size:${LB.w}mm ${LB.h}mm;margin:0}`)});
 $("stockTbl").addEventListener("click",e=>{const b=e.target.closest("[data-lbl]");if(b)openLabels(+b.dataset.lbl)});
 
 /* ---------- receipt ---------- */
