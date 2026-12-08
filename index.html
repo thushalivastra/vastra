@@ -497,7 +497,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
         <li>A new order arrives on your WhatsApp and shows here as <b>Checking payment</b>.</li>
         <li>Open your UPI or bank app and find a payment of the same amount with the same <b>UPI reference (UTR)</b>. The order number is in the payment note.</li>
         <li>If it's there, tap <b>Payment received</b>. Then tap <b>WhatsApp</b> to send the customer a confirmation.</li>
-        <li>When you dispatch the parcel, tap <b>Mark shipped</b> and send the tracking number on WhatsApp.</li>
+        <li>When you dispatch the parcel, tap <b>Mark shipped</b> and send the tracking number on WhatsApp. When the customer receives it, tap <b>Mark delivered</b>.</li>
         <li>If no payment arrives, tap <b>Cancel</b>. The dress goes back into stock.</li>
       </ol></div>
       <div class="tbl"><table id="ordersTbl"></table></div>
@@ -524,7 +524,7 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 320px}
       <div class="stats" id="repStats"></div>
       <div class="tbl"><table id="repTbl"></table></div>
       <p class="note" id="repWarn" style="margin:0;color:#B3261E" hidden></p>
-      <p class="note" style="margin:0">Profit is an estimate: sales without GST, minus the cost price of the dresses sold, minus expenses. Counts paid orders (confirmed or shipped) and shop sales. Pending and cancelled orders are not counted. Tap "Save as PDF" and choose "Save as PDF" as the printer.</p>
+      <p class="note" style="margin:0">Profit is an estimate: sales without GST, minus the cost price of the dresses sold, minus expenses. Counts paid orders (confirmed, shipped or delivered) and shop sales. Pending and cancelled orders are not counted. Tap "Save as PDF" and choose "Save as PDF" as the printer.</p>
     </section>
 
     <section data-pane="purchases" style="display:grid;gap:12px"><h3>Purchases (stock received)</h3><p class="note" style="margin:0">When new dresses arrive from a supplier, record them here. The stock goes up by itself and the cost is saved for profit reports.</p><div id="purBox" style="display:grid;gap:12px"></div></section>
@@ -899,7 +899,7 @@ $("coBox").onclick=e=>{
   if(e.target.closest("[data-copy]")){const t=SHOP.upi;try{navigator.clipboard.writeText(t).then(()=>toast("UPI ID copied"),()=>selectId())}catch(_){selectId()}}
 };
 function selectId(){const r=document.createRange();r.selectNodeContents($("upiId"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("UPI ID selected. Copy it from here.")}
-const STATUS={pending:["Checking payment","b-low"],confirmed:["Confirmed","b-ok"],shipped:["Shipped","b-ship"],cancelled:["Cancelled","b-out"]};
+const STATUS={pending:["Checking payment","b-low"],confirmed:["Confirmed","b-ok"],shipped:["Shipped","b-ship"],delivered:["Delivered","b-ok"],cancelled:["Cancelled","b-out"]};
 const statusPill=o=>{const [t,c]=STATUS[o.status||"confirmed"];return `<span class="pill ${c}">${t}</span>`};
 
 /* ---------- account ---------- */
@@ -984,7 +984,7 @@ function authMsg(e){const c=(e&&e.code)||"";
   return "Something went wrong. Please try again."}
 $("openAcct").onclick=()=>openAccount("in");
 $("acBox").onclick=e=>{
-  const iv=e.target.closest("[data-inv]");if(iv){const o=S.orders.find(x=>x.no===iv.dataset.inv);if(o&&(o.status==="confirmed"||o.status==="shipped")&&(isOwner()||o.email===S.me))printInvoice(o);return}
+  const iv=e.target.closest("[data-inv]");if(iv){const o=S.orders.find(x=>x.no===iv.dataset.inv);if(o&&(o.status==="confirmed"||o.status==="shipped"||o.status==="delivered")&&(isOwner()||o.email===S.me))printInvoice(o);return}
   if(e.target.closest("[data-close]")){acWelcome=false;if(acPrompt){acPrompt=false;try{FBI.saveProfile({email:S.me,addrAt:Date.now()}).catch(()=>{})}catch(_){}}return $("acScrim").hidden=true}
   const gg=e.target.closest("[data-google]");if(gg)return googleGo(gg);
   const ey=e.target.closest("[data-eye]");if(ey){const i=$("aPass"),sh=i.type==="password";i.type=sh?"text":"password";ey.setAttribute("aria-pressed",sh);ey.setAttribute("aria-label",sh?"Hide password":"Show password");ey.innerHTML=sh?EYE_OFF:EYE_ON;return}
@@ -1134,18 +1134,19 @@ let pendingCancel=null;
 function custMsg(o){
   const m={pending:`Hi ${o.cname||o.name}, thank you for your order ${o.no} from ${SHOP.payee}. We're checking your UPI payment of ${inr(o.total)} and will confirm shortly.`,
     confirmed:`Hi ${o.cname||o.name}, we've received your payment of ${inr(o.total)} (UPI ref ${o.utr}). Your order ${o.no} is confirmed and will be packed soon. Thank you for shopping with ${SHOP.payee}!`,
+    delivered:`Hi ${o.cname||o.name}, your order ${o.no} has been delivered. We hope you love it! If you have any issue, message us within 48 hours. Thank you for shopping with ${SHOP.payee}!`,
     shipped:`Hi ${o.cname||o.name}, your order ${o.no} has been shipped. Tracking number: ${o.track?o.courier+" "+o.track:"____"}. Thank you for shopping with ${SHOP.payee}!`,
     cancelled:`Hi ${o.cname||o.name}, we couldn't find a UPI payment for order ${o.no}, so it has been cancelled. If you did pay, please reply with a screenshot and we'll sort it out right away.`};
   return m[o.status||"confirmed"];
 }
 function orderActions(o,i){
   const x=[];
-  if(o.status==="confirmed"||o.status==="shipped"||o.status==="cancelled")x.push(`<button class="ghost" data-inv="${esc(o.no)}">Invoice</button>`);
+  if(o.status==="confirmed"||o.status==="shipped"||o.status==="delivered"||o.status==="cancelled")x.push(`<button class="ghost" data-inv="${esc(o.no)}">Invoice</button>`);
   if(o.source==="shop"&&o.status!=="cancelled")x.push(`<button class="ghost" data-rcpt="${esc(o.no)}">Receipt</button>`);
   if(o.status!=="cancelled")x.push(`<button class="ghost" data-oedit="${esc(o.no)}">Edit / return</button>`);
   if((o.status==="confirmed"||o.status==="shipped")&&o.source!=="shop")x.push(`<button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel order"}</button>`);
-  if((o.status==="confirmed"||o.status==="shipped")&&o.source!=="shop")x.push(`<button class="ghost" data-trk="${esc(o.no)}">${o.track?"Edit tracking":"Courier / tracking"}</button>`);
-  if(o.status==="confirmed"||o.status==="shipped")x.push(`<button class="ghost" data-rfd="${esc(o.no)}">${o.refund&&o.refund.amt?"Edit refund":"Refund"}</button>`);
+  if((o.status==="confirmed"||o.status==="shipped"||o.status==="delivered")&&o.source!=="shop")x.push(`<button class="ghost" data-trk="${esc(o.no)}">${o.track?"Edit tracking":"Courier / tracking"}</button>`);
+  if(o.status==="confirmed"||o.status==="shipped"||o.status==="delivered")x.push(`<button class="ghost" data-rfd="${esc(o.no)}">${o.refund&&o.refund.amt?"Edit refund":"Refund"}</button>`);
   return orderActions0(o,i)+x.join("")+trackHTML(o);
 }
 function orderActions0(o,i){
@@ -1153,6 +1154,7 @@ function orderActions0(o,i){
   const wa=`<a class="ghost" href="${waLink(o.phone,custMsg(o))}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`;
   if(o.status==="pending")return `<button class="ghost" data-ost="${i}" data-to="confirmed" style="color:var(--ok)">Payment received</button><button class="ghost danger ${pendingCancel===o.no?"on":""}" data-ost="${i}" data-to="cancelled">${pendingCancel===o.no?"Confirm cancel":"Cancel"}</button>${wa}`;
   if(o.status==="confirmed")return `<button class="ghost" data-ost="${i}" data-to="shipped">Mark shipped</button>${wa}`;
+  if(o.status==="shipped")return `<button class="ghost" data-ost="${i}" data-to="delivered" style="color:var(--ok)">Mark delivered</button>${wa}`;
   return wa;
 }
 $("ordersTbl").addEventListener("click",async e=>{
@@ -1161,7 +1163,7 @@ $("ordersTbl").addEventListener("click",async e=>{
   if(to==="cancelled"){(o.items||[]).forEach(l=>{const p=prod(l.id);if(p)p.stock[l.size]+=l.qty});pendingCancel=null}
   if(to==="confirmed"||to==="shipped"){try{await ensureInv(o)}catch(_){return toast("Could not create the invoice number. Check internet and try again.")}}
   o.status=to;save();renderAll();
-  toast({confirmed:`${o.no} confirmed. Tap WhatsApp to tell the customer.`,shipped:`${o.no} marked as shipped`,cancelled:`${o.no} cancelled and stock returned`}[to]);
+  toast({confirmed:`${o.no} confirmed. Tap WhatsApp to tell the customer.`,shipped:`${o.no} marked as shipped`,delivered:`${o.no} marked as delivered`,cancelled:`${o.no} cancelled and stock returned`}[to]);
 });
 $("addDemo").onclick=()=>{let id=Math.max(0,...S.products.map(p=>p.id));SEED.forEach(d=>{const p=JSON.parse(JSON.stringify(d));p.id=++id;p.demo=true;p.imgs=[];S.products.push(migrateP(p))});S.categories=[...new Set([...S.categories,...DEFAULT_CATS])];save();renderAll();toast("Demo dresses added")};
 $("rmDemo").onclick=()=>{const n=S.products.filter(p=>p.demo).length;if(!n)return toast("No demo dresses to remove.");S.products=S.products.filter(p=>!p.demo);S.cart=S.cart.filter(l=>prod(l.id));save();renderAll();toast(n+" demo dresses removed")};
@@ -1244,7 +1246,10 @@ function code128svg(text,h,mod){
 function skuOf(p){return (p.sku&&String(p.sku).trim())||("VT"+String(p.id).padStart(4,"0"))}
 function bcOf(p,size){return skuOf(p)+"-"+size}
 function findByCode(raw){
-  const u=String(raw||"").trim().toUpperCase();if(!u)return null;const i=u.lastIndexOf("-");
+  let u=String(raw||"").trim().toUpperCase().replace(/\s+/g,"");if(!u)return null;
+  if(/^\d{1,4}(-|$)/.test(u))u="VT"+u.replace(/^\d+/,m=>m.padStart(4,"0"));
+  if(!u.includes("-")){const z=[...SIZES].sort((a,b)=>b.length-a.length).find(z=>u.length>z.length&&u.endsWith(z)&&S.products.some(p=>skuOf(p).toUpperCase()===u.slice(0,-z.length)));if(z)u=u.slice(0,-z.length)+"-"+z}
+  const i=u.lastIndexOf("-");
   if(i>0){const sk=u.slice(0,i),zz=u.slice(i+1);if(SIZES.includes(zz)){const p=S.products.find(p=>skuOf(p).toUpperCase()===sk);if(p)return{p,size:zz}}}
   const p=S.products.find(p=>skuOf(p).toUpperCase()===u||String(p.barcode||"").toUpperCase()===u);
   if(p){const av=SIZES.filter(z=>(p.stock[z]||0)>0);return{p,size:av.length===1?av[0]:null}}
@@ -1339,7 +1344,7 @@ function renderPOS(focus){
   const t=posTotals(),pk=POS.pick&&prod(POS.pick);if(!POS.date)POS.date=isoDay(new Date());
   const selD=($("posDress")||{}).value,dp=prod(+selD)||S.products[0];
   box.innerHTML=`<div class="posgrid"><div class="posleft">
-   <div class="scanbox"><label for="posScan">Scan a barcode label</label><input id="posScan" autocomplete="off" placeholder="Click here, then scan with the scanner…" aria-label="Scan barcode"><div class="posmsg ${POS.ok?"ok":"bad"}" id="posMsg" role="status">${esc(POS.msg)}</div>
+   <div class="scanbox"><label for="posScan">Scan the label, or type the label number</label><div style="display:flex;gap:8px"><input id="posScan" style="flex:1;min-width:0" autocomplete="off" placeholder="Scan here, or type e.g. VT0010-M" aria-label="Label number"><button type="button" class="primary" data-posgo>Add</button></div><p class="note" style="margin:4px 0 0">Typing only the number (like 10) works too. Then press Enter or tap Add.</p><div class="posmsg ${POS.ok?"ok":"bad"}" id="posMsg" role="status">${esc(POS.msg)}</div>
    ${pk?`<div class="pick">${SIZES.map(z=>`<button type="button" class="ghost" data-pick="${z}" ${(pk.stock[z]||0)>0?"":"disabled"}>${esc(sz(z))} (${pk.stock[z]||0})</button>`).join("")}</div>`:""}</div>
    <div class="posadd"><div class="lbl">Or add by hand</div><div class="f2"><select id="posDress" aria-label="Dress">${S.products.map(p=>`<option value="${p.id}" ${dp&&dp.id===p.id?"selected":""}>${esc(p.name)} · ${esc(skuOf(p))}</option>`).join("")}</select>
    <select id="posSize" aria-label="Size">${dp?SIZES.filter(z=>(dp.stock[z]||0)>0).map(z=>`<option value="${z}">${esc(sz(z))} (${dp.stock[z]} left)</option>`).join(""):""}</select></div><button class="ghost" type="button" data-posadd>Add to bill</button></div>
@@ -1382,6 +1387,7 @@ async function posComplete(){
    else if(i.id==="posDress")renderPOS(false);
    else if(i.dataset&&i.dataset.ppr!==undefined)renderPOS(false)});
  box.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+   if(b.dataset.posgo!==undefined){const i=$("posScan"),v=i.value;i.value="";if(v.trim())posScan(v);else{i.focus();posSay("Type or scan a label number first.",false)}return}
    if(b.dataset.pick){const p=prod(POS.pick);POS.pick=null;if(p&&!posAdd(p,b.dataset.pick))return posSay("No more in stock for that size.",false);return posSay("Added: "+p.name+" · "+sz(b.dataset.pick),true)}
    if(b.dataset.pq!==undefined){const l=POS.lines[+b.dataset.pq],p=prod(l.id),n=l.qty+(+b.dataset.d);if(n<1)return;if(p&&n>(p.stock[l.size]||0))return posSay("No more in stock.",false);l.qty=n;return renderPOS(false)}
    if(b.dataset.prm!==undefined){POS.lines.splice(+b.dataset.prm,1);return renderPOS(true)}
@@ -1628,7 +1634,7 @@ function repRange(){
   return{per,a,b,label,slug,fromS:isoDay(a),toS:isoDay(new Date(b-86400000))}}
 function repData(){
   const R0=repRange();
-  const rows=S.orders.filter(o=>{if(!(o.status==="confirmed"||o.status==="shipped"))return false;const t=o.ts||0;return t>=R0.a.getTime()&&t<R0.b.getTime()}).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const rows=S.orders.filter(o=>{if(!(o.status==="confirmed"||o.status==="shipped"||o.status==="delivered"))return false;const t=o.ts||0;return t>=R0.a.getTime()&&t<R0.b.getTime()}).sort((a,b)=>(a.ts||0)-(b.ts||0));
   const sum=f=>rows.filter(f).reduce((a,o)=>a+(+o.total||0),0),units=o=>(o.items||[]).reduce((a,l)=>a+l.qty,0);
   const shop=rows.filter(o=>o.source==="shop"),online=rows.filter(o=>o.source!=="shop");
   const by={};rows.forEach(o=>(o.items||[]).forEach(l=>{const n=prod(l.id)?prod(l.id).name:"(removed dress)";by[n]=(by[n]||0)+l.qty}));
