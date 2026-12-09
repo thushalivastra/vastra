@@ -2035,7 +2035,7 @@ onFB(api);
 </script><div id="instBar" role="dialog" aria-label="Install the app"><img src="icon-192.png" alt=""><div class="t"><b>Add Vastra to your home screen</b><span id="instTxt">Open the shop like an app, in one tap.</span></div><div class="b"><button class="primary" id="instYes" type="button">Install</button><button class="ghost" id="instNo" type="button">Not now</button></div></div><script>
 /* ---------- install prompt after ~5 minutes of use ---------- */
 (function(){
- const K_USE="vb_use",K_NO="vb_inst_no",K_DONE="vb_inst_done",NEED=300,WAIT=30*864e5;
+ const K_USE="vb_use",K_NO="vb_inst_no",K_DONE="vb_inst_done",NEED=40,WAIT=30*864e5;
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
  const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
