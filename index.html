@@ -966,16 +966,25 @@ function drawAccount(){
   const u=me();
   if(u){
     const mine=S.orders.filter(o=>o.email===u.email);
-    $("acBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><form class="pane" id="profForm" novalidate>
+    const need=!u.phone||!u.addr||acWelcome||acPrompt;
+    const PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+    $("acBox").innerHTML=`<button class="x" data-close aria-label="Close">×</button><div class="pane">
       <h2>My account</h2><p class="note" style="margin:-8px 0 0">${esc(u.email)}</p>${acWelcome?`<div class="signedin"><span><b>Welcome!</b> Please add your mobile number and address so checkout is quick. You can change them any time.</span></div>`:""}${acPrompt?`<div class="signedin"><span>Is your address still correct? Update it if it changed, or just close this box.</span></div>`:""}
       ${ADMIN_EMAILS.includes(S.me)&&!S.verified?`<div class="signedin" style="display:grid;gap:8px"><span><b>Verify your email to open the Owner dashboard.</b> We sent a link to ${esc(u.email)}. Tap it, then come back and press the button.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-verified>I have verified</button><button type="button" class="ghost" data-resend>Resend email</button></div></div>`:""}
-      <div class="lbl">Saved details</div>
-      <div class="f2"><div class="fld"><label for="pName">Full name</label><input id="pName" value="${esc(u.name)}"></div><div class="fld"><label for="pPhone">Mobile</label><input id="pPhone" value="${esc(u.phone)}"></div></div>
-      <div class="f2"><div class="fld"><label for="pAddr">Address</label><input id="pAddr" value="${esc(u.addr)}"></div><div class="fld"><label for="pEm">State</label><select id="pEm">${STATES.map(x=>`<option ${u.emirate===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit">Save details</button><button class="ghost" type="button" data-out>Sign out</button></div>
+      <div id="addrCard" class="signedin" style="display:${need?"none":"flex"};gap:12px;align-items:flex-start;justify-content:space-between"><div style="min-width:0"><div class="lbl" style="margin:0 0 4px">Delivery address</div><div style="font-weight:600">${esc(u.name)}</div><div class="note" style="margin:2px 0 0">${esc(u.phone)}</div><div class="note" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(u.addr)}${u.addr&&u.emirate?", ":""}${esc(u.emirate||"")}</div></div><button type="button" class="ghost" data-editaddr aria-label="Edit saved address" title="Edit saved address" style="padding:9px;border-radius:50%;flex:none;display:grid;place-items:center">${PEN}</button></div>
+      <form id="profForm" novalidate ${need?"":"hidden"} style="display:${need?"grid":"none"};gap:12px">
+        <div class="lbl">Saved details</div>
+        <div class="f2"><div class="fld"><label for="pName">Full name</label><input id="pName" value="${esc(u.name)}"></div><div class="fld"><label for="pPhone">Mobile</label><input id="pPhone" value="${esc(u.phone)}"></div></div>
+        <div class="f2"><div class="fld"><label for="pAddr">Address</label><input id="pAddr" value="${esc(u.addr)}"></div><div class="fld"><label for="pEm">State</label><select id="pEm">${STATES.map(x=>`<option ${u.emirate===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit">Save details</button>${need?"":`<button class="ghost" type="button" data-canceladdr>Cancel</button>`}</div>
+      </form>
       <div class="lbl" style="margin-top:6px">My orders</div>
-      ${mine.length?mine.map(o=>`<div class="signedin" style="display:grid;gap:2px"><div class="row"><b>${o.no}</b><span class="price">${inr(o.total)}</span></div><span class="note">${o.date} · UPI ref ${esc(o.utr||"–")} · ${statusPill(o)}</span><span style="font-size:13px">${esc(o.lines||o.items+" items")}</span>${trackHTML(o)}${(o.status==="confirmed"||o.status==="shipped")?`<button type="button" class="ghost" data-inv="${esc(o.no)}" style="justify-self:start;margin-top:4px">Download invoice (PDF)</button>`:""}</div>`).join(""):`<p class="note" style="margin:0">No orders yet.</p>`}
-    </form>`;
+      ${mine.length?mine.map(o=>`<div class="signedin" style="display:grid;gap:2px"><div class="row"><b>${o.no}</b><span class="price">${inr(o.total)}</span></div><span class="note">${o.date} · UPI ref ${esc(o.utr||"–")} · ${statusPill(o)}</span><span style="font-size:13px">${esc(o.lines||o.items+" items")}</span>${trackHTML(o)}${(o.status==="confirmed"||o.status==="shipped"||o.status==="delivered")?`<button type="button" class="ghost" data-inv="${esc(o.no)}" style="justify-self:start;margin-top:4px">Download invoice (PDF)</button>`:""}</div>`).join(""):`<p class="note" style="margin:0">No orders yet.</p>`}
+      <div style="margin-top:10px"><button class="ghost" type="button" data-out>Sign out</button></div>
+    </div>`;
+    const tg=v=>{$("addrCard").style.display=v?"none":"flex";const f=$("profForm");f.hidden=!v;f.style.display=v?"grid":"none";if(v)$("pName").focus()};
+    const eb=$("acBox").querySelector("[data-editaddr]");if(eb)eb.onclick=()=>tg(true);
+    const cb=$("acBox").querySelector("[data-canceladdr]");if(cb)cb.onclick=()=>tg(false);
     $("profForm").onsubmit=async e=>{e.preventDefault();const ph=waNum($("pPhone").value);if(ph.length!==12)return toast("Enter a 10-digit mobile number.");
       const np={name:$("pName").value.trim()||u.name,email:S.me,phone:$("pPhone").value.trim(),addr:$("pAddr").value.trim(),emirate:$("pEm").value,addrAt:Date.now()};
       try{await FBI.saveProfile(np);S.profile=np;acPrompt=false;acWelcome=false;renderAcctBtn();renderAdmin();toast("Details saved");$("acScrim").hidden=true}catch(err){console.error(err);toast("Couldn't save your details. Please try again.")}};
