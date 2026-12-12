@@ -2106,8 +2106,8 @@ const api={
   delDoc(c,id){return deleteDoc(doc(db,c,String(id)))},
   writeProduct(p){return setDoc(doc(db,"products",String(p.id)),clean(p))},
   deleteProduct(id){deleteDoc(doc(db,"pimgs",String(id))).catch(()=>{});deleteDoc(doc(db,"pimgs",String(id)+"_b")).catch(()=>{});return deleteDoc(doc(db,"products",String(id)))},
-  async getBanner(i){const a=await getDoc(doc(db,"pimgs","banner-"+i));return a.exists()?(a.data().img||null):null},
-  async setBanner(i,img){await setDoc(doc(db,"pimgs","banner-"+i),{img,ts:Date.now()})},
+  async getBanner(i){const a=await getDoc(doc(db,"pimgs","banner-"+i));if(!a.exists())return null;const d=a.data();return d.img?{img:d.img,pid:d.pid||null}:null},
+  async setBanner(i,img,pid){await setDoc(doc(db,"pimgs","banner-"+i),{img,pid:pid||null,ts:Date.now()})},
   async delBanner(i){await deleteDoc(doc(db,"pimgs","banner-"+i))},
   async getImgsFirst(id){const a=await getDoc(doc(db,"pimgs",String(id)));return a.exists()?(a.data().imgs||[]):[]},
   async getImgsRest(id){const b=await getDoc(doc(db,"pimgs",String(id)+"_b"));return b.exists()?(b.data().imgs||[]):[]},
@@ -2712,6 +2712,15 @@ body.xmas .hero .txt{position:relative;z-index:1}
 .bnri img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#fff;border-radius:10px}
 .bnra{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.bnra .ghost{min-height:38px;padding:0 12px}
 .bnradd{cursor:pointer;align-content:center;min-height:200px;border-style:dashed;color:#6E0F23}.bnradd span{font-size:40px;line-height:1}
+
+.hero .hchip{display:none}
+body.xmas .hero.hasslides .hchip{position:absolute;right:12px;bottom:14px;z-index:2;display:grid;gap:1px;text-align:left;max-width:min(46vw,230px);padding:8px 14px;border-radius:14px;border:1.5px solid #D8B25E;background:rgba(255,255,255,.95);color:#4A0A18;box-shadow:0 6px 16px rgba(74,10,24,.22);cursor:pointer;font:inherit;transition:opacity .45s}
+body.xmas .hero.hasslides .hchip b{font:700 13px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.xmas .hero.hasslides .hchip span{font:600 12.5px var(--body);color:#8A1530}
+body.xmas .hero.hasslides.hfade .hchip{opacity:0}
+body.xmas .hero.hlink .hsl{pointer-events:auto;cursor:pointer}
+.bnrl{display:grid;gap:4px;width:100%;font:600 12px var(--body);color:#7a5a60;text-align:left}
+.bnrl select{width:100%;padding:9px 6px;border:1.5px solid #E5CFA0;border-radius:10px;font:500 14px var(--body);background:#fff;color:#4A0A18}
 </style>
 <script id="v4js">
 (function(){
@@ -3015,18 +3024,21 @@ var h=document.querySelector(".hero");if(!h)return;
 var OWNER="thushalivastra",REPO="vastra",DIR="slides",EXT=/\.(jpe?g|png|webp|avif)$/i,TTL=600000,EVERY=60000;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 var start=parseInt(ls("vb_hs")||"0",10)||0;ls("vb_hs",String(start+1));
-var n=0,list=[],img=null,busy=false;
+var n=0,list=[],img=null,busy=false,pids={},chip=null;
 h.setAttribute("data-s",String(start%3));
 function fade(swap){if(busy)return;busy=true;h.classList.add("hfade");setTimeout(function(){swap();setTimeout(function(){h.classList.remove("hfade");busy=false},60)},470)}
 function nextBuilt(){fade(function(){n=(n+1)%3;h.setAttribute("data-s",String((start+n)%3))})}
-function nextFolder(){if(list.length<2)return;var j=(n+1)%list.length;var t=new Image();t.onload=function(){fade(function(){n=j;img.src=list[j]})};t.onerror=function(){n=j};t.src=list[j]}
+function prodOf(id){if(!id||typeof S==="undefined")return null;for(var i=0;i<S.products.length;i++)if(String(S.products[i].id)===String(id))return S.products[i];return null}
+function go(){var p=prodOf(pids[list[n]]);if(p&&window.openProduct)openProduct(p.id)}
+function updateChip(){if(!chip)return;var p=list.length?prodOf(pids[list[n]]):null;if(p){chip.innerHTML="<b>"+String(p.name).replace(/[<>&]/g,"")+"</b><span>"+(window.inr?inr(p.price):"₹"+p.price)+" &rarr;</span>";chip.style.display="";h.classList.add("hlink")}else{chip.style.display="none";h.classList.remove("hlink")}}
+function nextFolder(){if(list.length<2)return;var j=(n+1)%list.length;var t=new Image();t.onload=function(){fade(function(){n=j;img.src=list[j];updateChip()})};t.onerror=function(){n=j};t.src=list[j]}
 function tick(){if(document.hidden)return;list.length?nextFolder():nextBuilt()}
 function useFolder(urls){
   var ok=[],left=urls.length;if(!left)return;
   urls.forEach(function(u,i){var t=new Image();t.onload=function(){ok[i]=u;done()};t.onerror=function(){done()};t.src=u});
   function done(){if(--left)return;ok=ok.filter(Boolean);if(!ok.length)return;list=ok;n=start%list.length;
     img=document.createElement("img");img.className="hsl";img.alt="";img.decoding="async";img.src=list[n];
-    h.insertBefore(img,h.firstChild);fade(function(){h.classList.add("hasslides")})}
+    h.insertBefore(img,h.firstChild);chip=document.createElement("button");chip.type="button";chip.className="hchip";chip.style.display="none";chip.setAttribute("aria-label","Open this dress");h.appendChild(chip);h.addEventListener("click",function(e){if(e.target.closest(".hsl,.hchip"))go()});updateChip();setTimeout(updateChip,1500);setTimeout(updateChip,4000);setInterval(updateChip,5000);fade(function(){h.classList.add("hasslides")})}
 }
 function natural(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})}
 function fromApi(arr){return arr.filter(function(f){return f&&f.type==="file"&&EXT.test(f.name)&&!/^[._]/.test(f.name)}).sort(natural).map(function(f){return DIR+"/"+encodeURIComponent(f.name)+"?v="+String(f.sha||"").slice(0,7)})}
@@ -3039,8 +3051,8 @@ else if(window.fetch){fetch("https://api.github.com/repos/"+OWNER+"/"+REPO+"/con
 }
 function addLater(u){if(list.length&&u)list.push(u)}
 function firebase(done){var t0=Date.now();(function w(){
-  if(window.FBI&&FBI.getBanner){FBI.getBanner(1).then(function(u){if(!u){done(false);return}useFolder([u]);done(true);
-    var i=2;(function nx(){if(i>5)return;var k=i++;FBI.getBanner(k).then(function(x){if(x)addLater(x);nx()}).catch(function(){})})()}).catch(function(){done(false)})}
+  if(window.FBI&&FBI.getBanner){FBI.getBanner(1).then(function(r){if(!r||!r.img){done(false);return}pids[r.img]=r.pid;useFolder([r.img]);done(true);
+    var i=2;(function nx(){if(i>5)return;var k=i++;FBI.getBanner(k).then(function(x){if(x&&x.img){pids[x.img]=x.pid;addLater(x.img)}nx()}).catch(function(){})})()}).catch(function(){done(false)})}
   else if(Date.now()-t0>7000)done(false);else setTimeout(w,250)})()}
 firebase(function(ok){if(!ok)github()});
 if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches))setInterval(tick,EVERY);
@@ -3048,16 +3060,17 @@ if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches))s
 </script>
 <script id="bnrAdmin">
 (function(){
-var MAX=5,BN={list:[],loaded:false,busy:false};
+var MAX=5,BN={list:[],loaded:false,busy:false,sig:-1};
 function $(i){return document.getElementById(i)}
 function say(t,bad){var e=$("bnrMsg");if(e){e.textContent=t||"";e.style.color=bad?"#B3261E":"#6E0F23"}}
 function mk(){if($("bnrBox"))return $("bnrBox");var sec=document.querySelector('section[data-pane="site"]');if(!sec)return null;
  var d=document.createElement("section");d.id="bnrBox";d.setAttribute("data-pane","site");d.style.cssText="display:grid;gap:12px";
- d.innerHTML='<h3>Home banner photos</h3><p class="note" style="margin:0">These photos change in the big banner on the home page, one every minute. Add up to 5. Best: upright photo (3:4) on a plain white or cream wall. Customers see changes the next time they open or refresh the site.</p><div id="bnrGrid" class="bnrg"></div><p id="bnrMsg" class="note" style="margin:0"></p>';
+ d.innerHTML='<h3>Home banner photos</h3><p class="note" style="margin:0">These photos change in the big banner on the home page, one every minute. Add up to 5. Pick a dress for each photo: when a customer taps that photo, the dress page opens. Best: upright photo (3:4) on a plain white or cream wall. Customers see changes the next time they open or refresh the site.</p><div id="bnrGrid" class="bnrg"></div><p id="bnrMsg" class="note" style="margin:0"></p>';
  sec.parentNode.insertBefore(d,sec.nextSibling);
  d.addEventListener("click",onClick);d.addEventListener("change",onFile);return d}
 function draw(){var g=$("bnrGrid");if(!g)return;var h="";
- BN.list.forEach(function(u,i){h+='<div class="bnri"><img src="'+u+'" alt="Banner photo '+(i+1)+'"><b>Photo '+(i+1)+'</b><div class="bnra"><button class="ghost" data-up="'+i+'"'+(i?"":" disabled")+' aria-label="Move earlier">&larr;</button><button class="ghost" data-dn="'+i+'"'+(i<BN.list.length-1?"":" disabled")+' aria-label="Move later">&rarr;</button><button class="ghost danger" data-rm="'+i+'">Remove</button></div></div>'});
+ var opts='<option value="">No link</option>'+((typeof S!=="undefined"&&S.products)?S.products.slice().sort(function(a,b){return String(a.name).localeCompare(b.name)}).map(function(p){return'<option value="'+String(p.id).replace(/"/g,"")+'">'+String(p.name).replace(/[<>&"]/g,"")+'</option>'}).join(""):"");
+ BN.list.forEach(function(x,i){var u=x.img;h+='<div class="bnri"><img src="'+u+'" alt="Banner photo '+(i+1)+'"><b>Photo '+(i+1)+'</b><label class="bnrl">Opens this dress<select data-pid="'+i+'">'+opts.replace('value="'+String(x.pid||"__none__")+'"','value="'+String(x.pid||"__none__")+'" selected')+'</select></label><div class="bnra"><button class="ghost" data-up="'+i+'"'+(i?"":" disabled")+' aria-label="Move earlier">&larr;</button><button class="ghost" data-dn="'+i+'"'+(i<BN.list.length-1?"":" disabled")+' aria-label="Move later">&rarr;</button><button class="ghost danger" data-rm="'+i+'">Remove</button></div></div>'});
  if(BN.list.length<MAX)h+='<label class="bnri bnradd"><input type="file" accept="image/*" id="bnrFile" hidden><span>+</span><b>Add photo</b></label>';
  if(!BN.list.length&&BN.loaded)h='<p class="note">No photos added yet. The website shows its standard banner photos.</p>'+h;
  g.innerHTML=h}
@@ -3067,7 +3080,7 @@ function fit(file){return new Promise(function(res,rej){var r=new FileReader();r
  var out="";for(var q=.86;q>=.5;q-=.06){out=c.toDataURL("image/jpeg",q);if(out.length<=170000)break}
  res(out)};im.src=r.result};r.readAsDataURL(file)})}
 async function persist(old){if(BN.busy)return;BN.busy=true;say("Saving…");
- try{for(var i=0;i<BN.list.length;i++)await FBI.setBanner(i+1,BN.list[i]);for(var k=BN.list.length+1;k<=Math.max(old,MAX);k++){try{await FBI.delBanner(k)}catch(e){}}
+ try{for(var i=0;i<BN.list.length;i++)await FBI.setBanner(i+1,BN.list[i].img,BN.list[i].pid);for(var k=BN.list.length+1;k<=Math.max(old,MAX);k++){try{await FBI.delBanner(k)}catch(e){}}
   say("Saved. Customers will see it on their next refresh.");if(window.toast)toast("Banner photos saved")}
  catch(e){say("Could not save. Please check you are signed in as the owner and try again.",true);console.error(e)}
  BN.busy=false;draw()}
@@ -3075,11 +3088,11 @@ function onClick(e){var b=e.target.closest("[data-up],[data-dn],[data-rm]");if(!
  if(b.dataset.rm!==undefined){BN.list.splice(+b.dataset.rm,1)}
  else{var i=+(b.dataset.up!==undefined?b.dataset.up:b.dataset.dn),j=b.dataset.up!==undefined?i-1:i+1;if(j<0||j>=BN.list.length)return;var t=BN.list[i];BN.list[i]=BN.list[j];BN.list[j]=t}
  draw();persist(old)}
-async function onFile(e){var f=e.target.files&&e.target.files[0];if(!f||BN.busy)return;if(!/^image\//.test(f.type)){say("Please choose a photo (JPG or PNG).",true);return}
- try{say("Preparing photo…");var u=await fit(f);var old=BN.list.length;BN.list.push(u);draw();await persist(old)}catch(err){say("Could not read that photo. Try another one.",true)}}
+async function onFile(e){if(e.target.matches&&e.target.matches("[data-pid]")){if(BN.busy)return;var k=+e.target.dataset.pid;BN.list[k].pid=e.target.value||null;await persist(BN.list.length);return}var f=e.target.files&&e.target.files[0];if(!f||BN.busy)return;if(!/^image\//.test(f.type)){say("Please choose a photo (JPG or PNG).",true);return}
+ try{say("Preparing photo…");var u=await fit(f);var old=BN.list.length;BN.list.push({img:u,pid:null});draw();await persist(old)}catch(err){say("Could not read that photo. Try another one.",true)}}
 async function load(){if(BN.loaded||!window.FBI||!FBI.getBanner)return;BN.loaded=true;say("Loading…");
- try{var l=[];for(var i=1;i<=MAX;i++){var u=await FBI.getBanner(i);if(!u)break;l.push(u)}BN.list=l;say("")}catch(e){BN.loaded=false;say("Could not load the photos.",true)}draw()}
-function check(){var d=mk();if(d&&d.offsetParent!==null){draw();load()}}
+ try{var l=[];for(var i=1;i<=MAX;i++){var u=await FBI.getBanner(i);if(!u||!u.img)break;l.push({img:u.img,pid:u.pid||null})}BN.list=l;say("")}catch(e){BN.loaded=false;say("Could not load the photos.",true)}draw()}
+function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="undefined"&&S.products)?S.products.length:0;if(BN.sig!==n){BN.sig=n;draw()}load()}}
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
