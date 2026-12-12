@@ -578,6 +578,13 @@ body.xmas footer{background:linear-gradient(180deg,transparent,rgba(110,15,35,.0
         <div class="fld"><label for="sFoot">Footer text</label><input id="sFoot" maxlength="160"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="submit">Save text</button><button class="ghost" type="button" id="siteDefault">Restore original text</button></div>
       </form>
+      <form class="sitebox" id="dlvForm" novalidate>
+        <h3 style="margin:0">Delivery charge</h3>
+        <div class="fld"><label for="dMode">How should delivery be charged?</label><select id="dMode"><option value="rule">Free above an amount, otherwise a charge</option><option value="free">Always FREE (no delivery charge)</option><option value="flat">Always charge a fixed amount</option></select></div>
+        <div class="f2"><div class="fld" id="dMinF"><label for="dMin">Free delivery above (₹)</label><input id="dMin" type="number" min="0" inputmode="numeric"></div><div class="fld" id="dFeeF"><label for="dFee">Delivery charge (₹)</label><input id="dFee" type="number" min="0" inputmode="numeric"></div></div>
+        <p class="note" id="dNote" style="margin:0"></p>
+        <div><button class="primary" type="submit">Save delivery charge</button></div>
+      </form>
     </section>
 
     <section data-pane="site" style="display:grid;gap:12px">
@@ -1355,8 +1362,8 @@ function renderOffers(){
     <td><input type="number" id="of-m-${o.id}" data-oi="${i}" data-k="min" value="${o.min}" min="0" style="width:90px" aria-label="Minimum order"></td>
     <td><button class="ghost danger" data-rmoffer="${i}" style="padding:5px 10px;font-size:13px">Remove</button></td></tr>`).join(""):`<tr><td colspan="6" class="note">No offers. Use "Add offer" to create one.</td></tr>`}</tbody>`;
 }
-$("siteForm").onsubmit=e=>{e.preventDefault();S.site={eyebrow:$("sEyebrow").value.trim(),headline:$("sH1").value.trim()||SITE_DEFAULT.headline,intro:$("sP").value.trim(),deliv:$("sDeliv").value.trim()||SITE_DEFAULT.deliv,xmas:$("sXmas").value!=="off",footer:$("sFoot").value.trim()};document.activeElement.blur();save();renderSite();toast("Website text saved")};
-$("siteDefault").onclick=()=>{S.site={...SITE_DEFAULT};save();renderSite();toast("Original text restored")};
+$("siteForm").onsubmit=e=>{e.preventDefault();S.site={...S.site,eyebrow:$("sEyebrow").value.trim(),headline:$("sH1").value.trim()||SITE_DEFAULT.headline,intro:$("sP").value.trim(),deliv:$("sDeliv").value.trim()||SITE_DEFAULT.deliv,xmas:$("sXmas").value!=="off",footer:$("sFoot").value.trim()};document.activeElement.blur();save();renderSite();toast("Website text saved")};
+$("siteDefault").onclick=()=>{S.site={...SITE_DEFAULT,dmode:S.site.dmode,dmin:S.site.dmin,dfee:S.site.dfee};save();renderSite();toast("Original text restored")};
 $("offerTbl").addEventListener("change",e=>{
   const i=e.target.dataset.oi;if(i===undefined)return;const o=S.offers[+i],k=e.target.dataset.k;
   if(k==="active")o.active=e.target.checked;else if(k==="code"){const v=e.target.value.trim().toUpperCase().replace(/\s/g,"");if(v&&S.offers.some(x=>x!==o&&x.code===v)){toast(`Code ${v} is already used by another offer.`);e.target.value=o.code;return}o.code=v}
@@ -1726,7 +1733,7 @@ function polPages(){const dl=(S.site&&S.site.deliv)||SITE_DEFAULT.deliv;return{
   ["Cancelling an order","You can cancel before it is shipped. Message us with your order number and we will refund you."]]],
  shipping:["Shipping and Delivery",[
   ["Delivery time",dl+". Time counts from the day we confirm your payment."],
-  ["Delivery charge","Free delivery on orders over ₹1,999. Below that, delivery is ₹70."],
+  ["Delivery charge",DL.policy()],
   ["Tracking","When your order is shipped we send the courier name and tracking number on WhatsApp. You can also see it under My account, next to your order."],
   ["Address","Please give a full address with PIN code and a phone number that the courier can reach. We cannot be responsible for delays caused by a wrong address."]]]}}
 function openPolicy(k){const P=polPages()[k];if(!P)return;
@@ -2714,6 +2721,22 @@ body.xmas .hero:not(.hready)::after{opacity:0!important}
 body.xmas .hero:not(.hready) .hsl{opacity:0}
 body.xmas .hero.hasslides .hsl{transition:opacity .5s ease}
 </style>
+<script id="dlv0">
+(function(){
+function g(k,d){var v=S&&S.site&&S.site[k];return v==null||v===""||isNaN(+v)?d:+v}
+window.DL={
+ mode:function(){var m=S&&S.site&&S.site.dmode;return m==="free"||m==="flat"?m:"rule"},
+ min:function(){return g("dmin",1999)},
+ fee:function(){return g("dfee",70)},
+ charge:function(sub){if(!sub)return 0;var m=DL.mode();if(m==="free")return 0;if(m==="flat")return DL.fee();return sub>=DL.min()?0:DL.fee()},
+ t1:function(){return DL.mode()==="flat"?"Delivery \u20B9"+DL.fee().toLocaleString("en-IN"):"Free delivery"},
+ t2:function(){var m=DL.mode();return m==="free"?"On all orders":m==="flat"?"Flat rate":"On orders over \u20B9"+DL.min().toLocaleString("en-IN")},
+ policy:function(){var m=DL.mode(),f="\u20B9"+DL.fee().toLocaleString("en-IN"),n="\u20B9"+DL.min().toLocaleString("en-IN");return m==="free"?"Delivery is free on all orders.":m==="flat"?"Delivery is a flat "+f+" per order.":"Free delivery on orders over "+n+". Below that, delivery is "+f+"."},
+ line:function(){var m=DL.mode(),f="\u20B9"+DL.fee().toLocaleString("en-IN"),n="\u20B9"+DL.min().toLocaleString("en-IN");return m==="free"?"Free delivery across India on all orders":m==="flat"?"Flat "+f+" delivery across India":"Free delivery across India on orders over "+n}
+};
+
+})();
+</script>
 <script id="v4js">
 (function(){
 try{
@@ -2895,7 +2918,7 @@ function pdExtras(p){
   var sold=!total(p);
   var msg=sold?'Hi! Please let me know when "'+p.name+'" ('+skuOf(p)+') is back in stock.':'Hi! I\'m interested in "'+p.name+'" ('+skuOf(p)+') – '+inr(p.price)+'. Is it available?';
   var html='<div class="v4pa"><button type="button" data-v4share>'+ic(IC.share,18)+'Share</button><a class="wa" href="'+waLink(SHOP.whatsapp,msg)+'" target="_blank" rel="noopener">'+ic(IC.wa,18)+(sold?'Notify me':'Ask on WhatsApp')+'</a></div>'
-   +'<div class="v4tr"><div>'+ic(IC.truck,22)+'Free delivery<small>over ₹1,999</small></div><div>'+ic(IC.swap,22)+'Easy exchange<small>within 7 days</small></div><div>'+ic(IC.lock,22)+'Pay by UPI<small>safe &amp; simple</small></div></div>';
+   +'<div class="v4tr"><div>'+ic(IC.truck,22)+''+DL.t1()+'<small>'+DL.t2().replace('On orders over','over')+'</small></div><div>'+ic(IC.swap,22)+'Easy exchange<small>within 7 days</small></div><div>'+ic(IC.lock,22)+'Pay by UPI<small>safe &amp; simple</small></div></div>';
   var note=Q(".note:last-child",info);
   if(note&&/Free delivery over/.test(note.innerHTML)){note.insertAdjacentHTML("beforebegin",html)}else info.insertAdjacentHTML("beforeend",html)}
  var pd=Q(".pd",box);
@@ -2918,8 +2941,8 @@ renderCart=function(){orc();try{v4bag()}catch(e){console.error(e)}};
 function v4bag(){var L=$("lines");if(!L)return;
  if(!S.cart.length){if(S.ready.products)L.innerHTML='<div class="v4empty"><div class="art"></div><h3>Your bag is waiting</h3><p>Find something beautiful for the season.</p><button class="primary" data-v4shop>Start shopping</button></div>';return}
  if(!S.ready.products)return;
- var s=sums(),rem=1999-s.sub,pct=Math.min(100,Math.round(s.sub/1999*100));
- L.insertAdjacentHTML("afterbegin",'<div class="v4fd">'+(rem>0?'Add <b>'+inr(rem)+'</b> more for <b>free delivery</b>':'🎉 You’ve unlocked <b>free delivery</b>')+'<div class="pb"><i style="width:'+pct+'%"></i></div></div>');
+ var s=sums(),M=DL.min(),rem=M-s.sub,pct=DL.mode()==="free"?100:Math.min(100,Math.round(s.sub/M*100));
+ if(DL.mode()!=="flat")L.insertAdjacentHTML("afterbegin",'<div class="v4fd">'+(DL.mode()==='free'?'🎉 Delivery is <b>free</b> on every order':rem>0?'Add <b>'+inr(rem)+'</b> more for <b>free delivery</b>':'🎉 You’ve unlocked <b>free delivery</b>')+'<div class="pb"><i style="width:'+pct+'%"></i></div></div>');
  var inb=S.cart.map(function(l){return l.id}),cats=S.cart.map(function(l){var p=prod(l.id);return p&&p.cat});
  var rec=S.products.filter(function(p){return inb.indexOf(p.id)<0&&total(p)>0});
  rec=rec.filter(function(p){return cats.indexOf(p.cat)>-1}).concat(rec.filter(function(p){return cats.indexOf(p.cat)<0&&p.feat})).slice(0,6);
@@ -2947,7 +2970,7 @@ if(tools&&!$("v4cnt")){
  tools.insertBefore(bar,Q(".trow",tools));
  var act=document.createElement("div");act.id="v4act";act.hidden=true;tools.insertBefore(act,Q(".trow",tools))}
 var hero=Q("#shopView .hero");
-if(hero&&!Q(".v4trust")){hero.insertAdjacentHTML("afterend",'<section class="wrap v4trust"><div>'+ic(IC.truck,26)+'<p style="margin:0"><b>Free delivery</b><span>On orders over ₹1,999</span></p></div><div>'+ic(IC.swap,26)+'<p style="margin:0"><b>Easy exchange</b><span>Within 7 days</span></p></div><div>'+ic(IC.lock,26)+'<p style="margin:0"><b>Secure payment</b><span>Pay simply by UPI</span></p></div><div>'+ic(IC.chat,26)+'<p style="margin:0"><b>Ask us anything</b><span>Chat on WhatsApp</span></p></div></section>')}
+if(hero&&!Q(".v4trust")){hero.insertAdjacentHTML("afterend",'<section class="wrap v4trust"><div>'+ic(IC.truck,26)+'<p style="margin:0"><b>'+DL.t1()+'</b><span>'+DL.t2()+'</span></p></div><div>'+ic(IC.swap,26)+'<p style="margin:0"><b>Easy exchange</b><span>Within 7 days</span></p></div><div>'+ic(IC.lock,26)+'<p style="margin:0"><b>Secure payment</b><span>Pay simply by UPI</span></p></div><div>'+ic(IC.chat,26)+'<p style="margin:0"><b>Ask us anything</b><span>Chat on WhatsApp</span></p></div></section>')}
 document.body.insertAdjacentHTML("beforeend",
  '<div class="v4ov" id="v4qa" role="dialog" aria-modal="true" aria-label="Quick add"><div class="v4p"><div class="v4h"><b>Quick add</b><button data-v4x aria-label="Close">×</button></div><div class="v4b" id="v4qb"></div><div class="v4f"><button class="primary" id="v4qgo">Add to bag</button></div></div></div>'
 +'<div class="v4ov" id="v4fs" role="dialog" aria-modal="true" aria-label="Filter and sort"><div class="v4p"><div class="v4h"><b>Filter &amp; sort</b><button data-v4x aria-label="Close">×</button></div><div class="v4b" id="v4fb"></div><div class="v4f"><button class="ghost" data-fclear>Clear all</button><button class="primary" id="v4fgo" data-v4x>Show dresses</button></div></div></div>'
@@ -3101,4 +3124,35 @@ function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="unde
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
-<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 12 Dec 2026 · C";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script></body></html>
+<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 13 Dec 2026 · D";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
+(function(){
+var $$=function(i){return document.getElementById(i)};
+var os=sums;
+sums=function(){var r=os();r.del=DL.charge(r.sub);r.tot=r.sub-r.disc+r.del;return r};
+function apply(){
+ try{var d=document.querySelector(".v4tr>div");if(d&&d.childNodes[1]){d.childNodes[1].nodeValue=DL.t1();var s=d.querySelector("small");if(s)s.textContent=DL.t2().replace("On orders over","over")}}catch(e){}
+ try{var p=document.querySelector(".v4trust>div p");if(p){p.querySelector("b").textContent=DL.t1();p.querySelector("span").textContent=DL.t2()}}catch(e){}
+}
+function fill(){
+ if(!$$("dMode"))return;var a=document.activeElement;if(a&&a.closest&&a.closest("#dlvForm"))return;
+ $$("dMode").value=DL.mode();$$("dMin").value=DL.min();$$("dFee").value=DL.fee();show()
+}
+function show(){var m=$$("dMode").value;$$("dMinF").style.display=m==="rule"?"":"none";$$("dFeeF").style.display=m==="free"?"none":"";
+ $$("dNote").textContent=m==="free"?"Customers will see Free delivery on every order.":m==="flat"?"Every order gets this delivery charge.":"Orders at or above the free amount get free delivery. Smaller orders pay the charge."}
+var orS=renderSite;renderSite=function(){orS();try{fill();apply()}catch(e){}};
+var f=$$("dlvForm");
+if(f){$$("dMode").addEventListener("change",show);
+ f.addEventListener("submit",function(e){e.preventDefault();
+  var m=$$("dMode").value,mn=Math.max(0,Math.round(+$$("dMin").value||0)),fe=Math.max(0,Math.round(+$$("dFee").value||0));
+  if(m==="flat"&&!fe){m="free"}
+  S.site=Object.assign({},S.site,{dmode:m,dmin:mn,dfee:fe});
+  var re=/free delivery|flat .{0,8} delivery/i;
+  (S.offers||[]).forEach(function(o){if(o&&o.text&&re.test(o.text)&&!o.code)o.text=DL.line()});
+  if(S.site.intro)S.site.intro=S.site.intro.replace(/Free delivery across India on orders over \u20B9[\d,]+\.?/,DL.line()+".");
+  save();try{renderSite();renderOffers();renderAnnounce();renderCart()}catch(x){console.error(x)}
+  toast("Delivery charge saved")})}
+try{fill();apply()}catch(e){}
+setTimeout(apply,1500);setTimeout(apply,4000);
+})();
+</script>
+</body></html>
