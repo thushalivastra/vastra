@@ -1334,7 +1334,7 @@ $("tabShop").onclick=()=>view(false);$("tabAdmin").onclick=()=>view(true);
 let tt;function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2000)}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pdScrim","coScrim","acScrim","edScrim","oeScrim","unScrim","lbScrim","polScrim","s3Scrim"].forEach(i=>$(i).hidden=true);closeCart()}});
 function renderSite(){
-  const t=S.site;document.body.classList.toggle("xmas",t.xmas!==false);$("heroEyebrow").textContent=t.eyebrow;$("heroEyebrow").hidden=!t.eyebrow;$("heroH1").textContent=t.headline;$("heroP").textContent=t.intro;$("heroP").hidden=!t.intro;$("footTxt").textContent=t.footer;
+  const t=S.site;document.body.classList.toggle("xmas",true);$("heroEyebrow").textContent=t.eyebrow;$("heroEyebrow").hidden=!t.eyebrow;$("heroH1").textContent=t.headline;$("heroP").textContent=t.intro;$("heroP").hidden=!t.intro;$("footTxt").textContent=t.footer;
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#siteForm"))return;
   $("sEyebrow").value=t.eyebrow;$("sH1").value=t.headline;$("sP").value=t.intro;$("sFoot").value=t.footer;$("sDeliv").value=t.deliv||SITE_DEFAULT.deliv;$("sXmas").value=t.xmas===false?"off":"on";
 }
@@ -3101,4 +3101,4 @@ function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="unde
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
-<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 12 Dec 2026 · B";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script></body></html>
+<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 12 Dec 2026 · C";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script></body></html>
