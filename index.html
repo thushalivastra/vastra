@@ -3150,7 +3150,7 @@ function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="unde
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
-<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · J";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
+<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · K";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
 (function(){
 var $$=function(i){return document.getElementById(i)};
 var os=sums;
@@ -3344,7 +3344,7 @@ function openReview(ctx){var m=modal(),p=prodBy(ctx.pid),u=(typeof me==="functio
   +'<div class="fld"><label for="rvName">Your name</label><input id="rvName" maxlength="40" value="'+esc(nm)+'" autocomplete="name"></div>'
   +'<div class="fld"><label for="rvText">Your review</label><textarea id="rvText" rows="4" maxlength="500" placeholder="How was the fit, fabric and delivery?"></textarea></div>'
   +'<div class="fld"><span class="lbl">Photos (optional)</span><div class="rvprev" id="rvPrev"></div><button type="button" class="ghost" data-rvadd id="rvAddBtn">\uD83D\uDCF7 Add photos of the dress</button><input type="file" id="rvFile" accept="image/*" multiple hidden></div>'
-  +'<p class="note" style="margin:0">Your review is shown after we approve it.</p><button class="primary full" type="submit">Submit review</button></form>';
+  +'<button class="primary full" type="submit">Submit review</button></form>';
  var phs=[];function prev(){var pv=$$("rvPrev");pv.innerHTML=phs.map(function(u,i){return '<span class="rvpv"><img alt="" src="'+u+'"><button type="button" data-rvrm="'+i+'" aria-label="Remove photo">\u2715</button></span>'}).join("");$$("rvAddBtn").hidden=phs.length>=3}
  m.querySelector("[data-rvadd]").onclick=function(){$$("rvFile").click()};
  m.addEventListener("click",function h(e){if(!m.isConnected||m.hidden){m.removeEventListener("click",h);return}var x=e.target.closest("[data-rvrm]");if(x){phs.splice(+x.dataset.rvrm,1);prev()}});
@@ -3357,7 +3357,7 @@ function openReview(ctx){var m=modal(),p=prodBy(ctx.pid),u=(typeof me==="functio
   var doc={pid:String(ctx.pid),pname:ctx.pname||(p&&p.name)||"",uid:(F().uid&&F().uid())||"",name:name,avatar:(u&&okImg(u.photo)?u.photo:""),rating:star,text:text,src:ctx.src,status:"pending",ts:Date.now()};
   if(ctx.src==="order")doc.orderNo=ctx.orderNo;
   if(phs.length)doc.np=phs.length;
-  F().addReview(ctx.id,doc,phs).then(function(){m.hidden=true;toast("Thank you! Your review will show after we approve it.");
+  F().addReview(ctx.id,doc,phs).then(function(){m.hidden=true;toast("Thank you! Your review has been added.");
     if(ctx.src==="order"){mine[ctx.id]="pending";injectOrders()}else{try{localStorage.setItem("vb_rvd_"+ctx.id,"1")}catch(x){}}
     if(ctx.after)ctx.after()}).catch(function(err){console.error(err);btn.disabled=false;toast(ctx.src==="link"?"This review link was already used or is not valid.":"Couldn't send your review. Please try again.")})}}
 /* ---------- order reviews (My account) ---------- */
@@ -3366,7 +3366,7 @@ function injectOrders(){var box=$$("acBox");if(!box)return;box.querySelectorAll(
  box.querySelectorAll("[data-inv]").forEach(function(b){var no=b.getAttribute("data-inv"),o=(S.orders||[]).find(function(x){return x.no===no});
   if(!o||o.status!=="delivered"||!Array.isArray(o.items))return;var seen={},html="";
   o.items.forEach(function(it){var pid=String(it.id);if(seen[pid])return;seen[pid]=1;var id=no+"_"+pid,st=mine[id];
-   html+=st?'<span class="rvdone">\u2713 '+esc(it.name||"Item")+': '+(st==="approved"?"review published":"review sent, waiting for approval")+'</span>':'<button type="button" class="ghost rvbtn" data-rvo="'+esc(no)+'" data-rvi="'+esc(pid)+'">\u2605 Review '+esc(it.name||"this item")+'</button>'});
+   html+=st?'<span class="rvdone">\u2713 '+esc(it.name||"Item")+': '+"review added"+'</span>':'<button type="button" class="ghost rvbtn" data-rvo="'+esc(no)+'" data-rvi="'+esc(pid)+'">\u2605 Review '+esc(it.name||"this item")+'</button>'});
   if(!html)return;var d=document.createElement("div");d.className="rvbtns";d.innerHTML='<div class="note" style="margin:6px 0 2px">How did you like it?</div>'+html;(b.closest(".signedin")||b.parentNode).appendChild(d)})}
 function loadMine(){var uid=F().uid&&F().uid();if(!uid||!F().myReviews||Date.now()-mineAt<20000)return;mineAt=Date.now();
  F().myReviews(uid).then(function(L){mine={};L.forEach(function(r){mine[r.id]=r.status});injectOrders()}).catch(function(e){console.error(e)})}
