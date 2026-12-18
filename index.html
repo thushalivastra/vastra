@@ -2135,10 +2135,11 @@ const api={
   async reviewsFor(pid){const s=await FSX.getDocs(query(collection(db,"reviews"),where("pid","==",String(pid)),where("status","==","approved"),FSX.limit(40)));return s.docs.map(d=>({id:d.id,...d.data()}))},
   async homeReviews(){const s=await FSX.getDocs(query(collection(db,"reviews"),where("status","==","approved"),FSX.limit(24)));return s.docs.map(d=>({id:d.id,...d.data()}))},
   async myReviews(uid){const s=await FSX.getDocs(query(collection(db,"reviews"),where("uid","==",uid)));return s.docs.map(d=>({id:d.id,...d.data()}))},
-  addReview(id,r){return setDoc(doc(db,"reviews",String(id)),clean(r))},
+  addReview(id,r,photos){if(photos&&photos.length){const b=writeBatch(db);b.set(doc(db,"reviews",String(id)),clean(r));b.set(doc(db,"reviewPhotos",String(id)),{photos});return b.commit()}return setDoc(doc(db,"reviews",String(id)),clean(r))},
+  async getReviewPhotos(id){const a=await getDoc(doc(db,"reviewPhotos",String(id)));return a.exists()?(a.data().photos||[]):[]},
   listenReviews(cb){return onSnapshot(collection(db,"reviews"),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>console.error("reviews",e))},
   setReview(id,patch){return updateDoc(doc(db,"reviews",String(id)),patch)},
-  delReview(id){return deleteDoc(doc(db,"reviews",String(id)))},
+  async delReview(id){await deleteDoc(doc(db,"reviews",String(id)));try{await deleteDoc(doc(db,"reviewPhotos",String(id)))}catch(e){}},
   addLink(tok,pid){return setDoc(doc(db,"reviewLinks",String(tok)),{pid:String(pid),ts:Date.now()})},
   setOrderStatus(no,status){return updateDoc(doc(db,"orders",no),{status})},
   updateOrder(o){return updateDoc(doc(db,"orders",o.no),clean(o))},
@@ -3149,7 +3150,7 @@ function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="unde
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
-<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · I";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
+<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · J";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
 (function(){
 var $$=function(i){return document.getElementById(i)};
 var os=sums;
@@ -3279,6 +3280,9 @@ try{render();ownerList()}catch(e){}
 .rvbadge{background:#6E0F23;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-family:var(--body);vertical-align:middle}
 .rvadm{display:grid;gap:10px}.rvr{border:1px solid #E8D9C8;border-radius:14px;padding:10px;background:#fff;display:grid;gap:6px}
 .rvrh{display:flex;gap:10px;align-items:center}.rvr p{margin:0;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}.rvbt{display:flex;gap:8px;flex-wrap:wrap}
+.rvph{display:flex;gap:8px;flex-wrap:wrap}.rvth{border:0;padding:0;background:#EBD9C3;border-radius:10px;overflow:hidden;width:72px;height:72px;cursor:pointer;border:1px solid #E8D9C8}.rvth img{width:100%;height:100%;object-fit:cover;display:block}
+.rvprev{display:flex;gap:8px;flex-wrap:wrap}.rvpv{position:relative;width:72px;height:72px}.rvpv img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid #E8D9C8}.rvpv button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#6E0F23;color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0}
+#rvLb{position:fixed;inset:0;z-index:100002;background:rgba(26,5,9,.85);display:flex;align-items:center;justify-content:center;padding:16px}#rvLb[hidden]{display:none}.rvlbx{display:grid;gap:10px;max-width:min(900px,100%);max-height:100%}.rvlbx img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:12px;background:#fff;margin:0 auto}
 .rvlk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed #C8963E;border-radius:12px;padding:8px}.rvlk span{flex:1;min-width:120px;font-size:14px}
 </style>
 <script id="rev">
@@ -3291,13 +3295,13 @@ function okImg(u){return typeof u==="string"&&/^data:image\/(jpeg|png|webp);base
 function av(r){return okImg(r.avatar)?'<img class="rvav" alt="" src="'+r.avatar+'">':'<span class="rvav rvin">'+esc(String(r.name||"?").trim().charAt(0).toUpperCase()||"?")+'</span>'}
 function dt(ts){try{return new Date(ts).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}catch(e){return""}}
 function card(r,showProd){var p=showProd?prodBy(r.pid):null;
- return '<article class="rvc"><div class="rvh">'+av(r)+'<div style="min-width:0"><b>'+esc(r.name||"Customer")+'</b>'+(r.src==="order"?' <small class="rvvb">\u2713 Verified buyer</small>':'')+'<div>'+stars(r.rating)+' <small>'+esc(dt(r.ts))+'</small></div></div></div><p>'+esc(r.text||"")+'</p>'+(p?'<button type="button" class="rvp" data-rvp="'+esc(p.id)+'">on '+esc(p.name)+' \u203A</button>':'')+'</article>'}
+ return '<article class="rvc"><div class="rvh">'+av(r)+'<div style="min-width:0"><b>'+esc(r.name||"Customer")+'</b>'+(r.src==="order"?' <small class="rvvb">\u2713 Verified buyer</small>':'')+'<div>'+stars(r.rating)+' <small>'+esc(dt(r.ts))+'</small></div></div></div><p>'+esc(r.text||"")+'</p>'+(r.np>0?'<div class="rvph" data-rvph="'+esc(r.id)+'"></div>':'')+(p?'<button type="button" class="rvp" data-rvp="'+esc(p.id)+'">on '+esc(p.name)+' \u203A</button>':'')+'</article>'}
 /* ---------- product page ---------- */
 var pc={},pl={};
 function paintPd(sec,L){if(!sec.isConnected)return;if(!L.length){sec.hidden=true;return}sec.hidden=false;
  var avg=L.reduce(function(a,r){return a+(+r.rating||0)},0)/L.length;
  sec.innerHTML='<h3>Customer reviews</h3><div class="rvsum"><b>'+avg.toFixed(1)+'</b>'+stars(avg)+'<span>'+L.length+(L.length===1?' review':' reviews')+'</span></div><div class="rvlist">'+L.slice(0,3).map(function(r){return card(r)}).join("")+'</div>'+(L.length>3?'<button type="button" class="ghost" data-rvall>Show all '+L.length+' reviews</button>':'');
- var b=sec.querySelector("[data-rvall]");if(b)b.onclick=function(){sec.querySelector(".rvlist").innerHTML=L.map(function(r){return card(r)}).join("");b.remove()}}
+ var b=sec.querySelector("[data-rvall]");if(b)b.onclick=function(){sec.querySelector(".rvlist").innerHTML=L.map(function(r){return card(r)}).join("");b.remove();loadPhotos(sec)};loadPhotos(sec)}
 function mountPd(p){var pd=document.querySelector("#pdBox .pd");if(!pd||!p)return;var o=$$("rvSec");if(o)o.remove();
  var pid=String(p.id),sec=document.createElement("section");sec.id="rvSec";sec.className="rvsec";sec.hidden=true;pd.insertAdjacentElement("afterend",sec);
  if(pc[pid]){paintPd(sec,pc[pid]);return}
@@ -3311,11 +3315,24 @@ function mountHome(){if($$("rvHome"))return $$("rvHome");var pg=$$("pager");if(!
  var par=pg.parentNode,vs=$$("vidSec");if(vs)vs.insertAdjacentElement("beforebegin",s);else par.insertAdjacentElement("afterend",s);
  s.addEventListener("click",function(e){var b=e.target.closest("[data-rvp]");if(b){var p=prodBy(b.dataset.rvp);if(p&&typeof openProduct==="function")openProduct(p.id)}});return s}
 function pickHome(L){var a=L.slice(),n=window.innerWidth>760?3:3,o=[];while(a.length&&o.length<n){o.push(a.splice(Math.floor(Math.random()*a.length),1)[0])}return o}
-function paintHome(L){var s=mountHome();if(!s)return;if(!L||!L.length){s.hidden=true;return}s.hidden=false;$$("rvGrid").innerHTML=pickHome(L).map(function(r){return card(r,true)}).join("")}
+function paintHome(L){var s=mountHome();if(!s)return;if(!L||!L.length){s.hidden=true;return}s.hidden=false;$$("rvGrid").innerHTML=pickHome(L).map(function(r){return card(r,true)}).join("");loadPhotos($$("rvGrid"))}
 function loadHome(){var L=null;try{var c=JSON.parse(localStorage.getItem("vb_rv")||"null");if(c&&Date.now()-c.t<1800000&&Array.isArray(c.l))L=c.l}catch(e){}
  if(L){paintHome(L);return}
  if(!F().homeReviews)return;
  F().homeReviews().then(function(l){try{localStorage.setItem("vb_rv",JSON.stringify({t:Date.now(),l:l}))}catch(e){}paintHome(l)}).catch(function(e){console.error(e)})}
+/* ---------- review photos ---------- */
+var phc={};
+function okPh(u){return typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)&&u.length<140000}
+function fillPh(el,L){if(!el.isConnected)return;el.innerHTML=L.filter(okPh).map(function(u,i){return '<button type="button" class="rvth" data-rvz="'+esc(el.dataset.rvph)+'" data-i="'+i+'" aria-label="Open photo"><img loading="lazy" alt="Customer photo" src="'+u+'"></button>'}).join("")}
+function loadPhotos(root){(root||document).querySelectorAll("[data-rvph]").forEach(function(el){var id=el.dataset.rvph;if(el.firstChild)return;
+ if(phc[id]){fillPh(el,phc[id]);return}if(!F().getReviewPhotos)return;
+ F().getReviewPhotos(id).then(function(L){phc[id]=L;document.querySelectorAll('[data-rvph="'+id+'"]').forEach(function(x){fillPh(x,L)})}).catch(function(e){console.error(e)})})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rvz]");if(!b)return;var L=phc[b.dataset.rvz]||[],u=L[+b.dataset.i];if(!okPh(u))return;
+ var o=$$("rvLb");if(!o){o=document.createElement("div");o.id="rvLb";o.innerHTML='<div class="rvlbx"><button type="button" class="rvclose" data-rvlbx>\u2715 Close</button><img alt="Customer photo"></div>';document.body.appendChild(o);
+  o.addEventListener("click",function(ev){if(ev.target===o||ev.target.closest("[data-rvlbx]"))o.hidden=true})}
+ o.querySelector("img").src=u;o.hidden=false});
+function resizePh(file){return new Promise(function(res,rej){var r=new FileReader();r.onerror=rej;r.onload=function(){var im=new Image();im.onerror=rej;im.onload=function(){var m=900,k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);
+ var q=.8,u=c.toDataURL("image/jpeg",q);while(u.length>90000&&q>.4){q-=.08;u=c.toDataURL("image/jpeg",q)}if(u.length>110000){c.width=Math.round(w*.7);c.height=Math.round(h*.7);c.getContext("2d").drawImage(im,0,0,c.width,c.height);u=c.toDataURL("image/jpeg",.6)}res(u)};im.src=r.result};r.readAsDataURL(file)})}
 /* ---------- review form ---------- */
 var star=5;
 function modal(){var m=$$("rvModal");if(m)return m;m=document.createElement("div");m.id="rvModal";m.hidden=true;document.body.appendChild(m);
@@ -3326,14 +3343,21 @@ function openReview(ctx){var m=modal(),p=prodBy(ctx.pid),u=(typeof me==="functio
   +'<div class="rvstars" role="group" aria-label="Your rating">'+[1,2,3,4,5].map(function(i){return '<button type="button" class="on" data-st="'+i+'" aria-pressed="'+(i===5)+'" aria-label="'+i+' star">\u2605</button>'}).join("")+'</div>'
   +'<div class="fld"><label for="rvName">Your name</label><input id="rvName" maxlength="40" value="'+esc(nm)+'" autocomplete="name"></div>'
   +'<div class="fld"><label for="rvText">Your review</label><textarea id="rvText" rows="4" maxlength="500" placeholder="How was the fit, fabric and delivery?"></textarea></div>'
+  +'<div class="fld"><span class="lbl">Photos (optional)</span><div class="rvprev" id="rvPrev"></div><button type="button" class="ghost" data-rvadd id="rvAddBtn">\uD83D\uDCF7 Add photos of the dress</button><input type="file" id="rvFile" accept="image/*" multiple hidden></div>'
   +'<p class="note" style="margin:0">Your review is shown after we approve it.</p><button class="primary full" type="submit">Submit review</button></form>';
+ var phs=[];function prev(){var pv=$$("rvPrev");pv.innerHTML=phs.map(function(u,i){return '<span class="rvpv"><img alt="" src="'+u+'"><button type="button" data-rvrm="'+i+'" aria-label="Remove photo">\u2715</button></span>'}).join("");$$("rvAddBtn").hidden=phs.length>=3}
+ m.querySelector("[data-rvadd]").onclick=function(){$$("rvFile").click()};
+ m.addEventListener("click",function h(e){if(!m.isConnected||m.hidden){m.removeEventListener("click",h);return}var x=e.target.closest("[data-rvrm]");if(x){phs.splice(+x.dataset.rvrm,1);prev()}});
+ $$("rvFile").onchange=function(){var fl=Array.prototype.slice.call(this.files||[]).slice(0,3-phs.length),sb=m.querySelector(".primary");if(!fl.length)return;sb.disabled=true;sb.textContent="Preparing photos…";
+  Promise.all(fl.map(resizePh)).then(function(L){phs=phs.concat(L).slice(0,3);prev()}).catch(function(e){console.error(e);toast("Couldn't use that photo. Try another one.")}).then(function(){sb.disabled=false;sb.textContent="Submit review"})};
  m.hidden=false;
  m.querySelector("form").onsubmit=function(e){e.preventDefault();var name=$$("rvName").value.trim(),text=$$("rvText").value.trim();
   if(!name)return toast("Please enter your name");if(text.length<3)return toast("Please write a few words about the product");
   var btn=m.querySelector(".primary");btn.disabled=true;
   var doc={pid:String(ctx.pid),pname:ctx.pname||(p&&p.name)||"",uid:(F().uid&&F().uid())||"",name:name,avatar:(u&&okImg(u.photo)?u.photo:""),rating:star,text:text,src:ctx.src,status:"pending",ts:Date.now()};
   if(ctx.src==="order")doc.orderNo=ctx.orderNo;
-  F().addReview(ctx.id,doc).then(function(){m.hidden=true;toast("Thank you! Your review will show after we approve it.");
+  if(phs.length)doc.np=phs.length;
+  F().addReview(ctx.id,doc,phs).then(function(){m.hidden=true;toast("Thank you! Your review will show after we approve it.");
     if(ctx.src==="order"){mine[ctx.id]="pending";injectOrders()}else{try{localStorage.setItem("vb_rvd_"+ctx.id,"1")}catch(x){}}
     if(ctx.after)ctx.after()}).catch(function(err){console.error(err);btn.disabled=false;toast(ctx.src==="link"?"This review link was already used or is not valid.":"Couldn't send your review. Please try again.")})}}
 /* ---------- order reviews (My account) ---------- */
@@ -3388,9 +3412,9 @@ function paintOwner(){var b=ownerBox();if(!b)return;
  $$("rvLinks").innerHTML=links.map(function(l){return '<div class="rvlk"><span>'+esc(l.name||l.pid)+'</span><button type="button" class="ghost" data-rvcp="'+l.tok+'" data-rvpid="'+esc(l.pid)+'">Copy link</button><button type="button" class="ghost" data-rvwa="'+l.tok+'" data-rvpid="'+esc(l.pid)+'" data-rvn="'+esc(l.name)+'">WhatsApp</button></div>'}).join("");
  var W=ALL.filter(function(r){return r.status!=="approved"}).sort(function(a,c){return (c.ts||0)-(a.ts||0)}),P=ALL.filter(function(r){return r.status==="approved"}).sort(function(a,c){return (c.ts||0)-(a.ts||0)});
  var bd=$$("rvBadge");bd.hidden=!W.length;bd.textContent=W.length+" waiting";
- function row(r,pub){return '<div class="rvr"><div class="rvrh">'+av(r)+'<div style="min-width:0"><b>'+esc(r.name||"")+'</b> '+stars(r.rating)+'<div class="note" style="margin:0">'+esc(r.pname||r.pid)+' · '+(r.src==="order"?"Verified buyer":"Review link")+' · '+esc(dt(r.ts))+'</div></div></div><p>'+esc(r.text||"")+'</p><div class="rvbt">'+(pub?'<button type="button" class="ghost" data-rvhide="'+esc(r.id)+'">Hide</button>':'<button type="button" class="primary" data-rvok="'+esc(r.id)+'">Approve</button>')+'<button type="button" class="ghost" data-rvdel="'+esc(r.id)+'">Delete</button></div></div>'}
+ function row(r,pub){return '<div class="rvr"><div class="rvrh">'+av(r)+'<div style="min-width:0"><b>'+esc(r.name||"")+'</b> '+stars(r.rating)+'<div class="note" style="margin:0">'+esc(r.pname||r.pid)+' · '+(r.src==="order"?"Verified buyer":"Review link")+' · '+esc(dt(r.ts))+'</div></div></div><p>'+esc(r.text||"")+'</p>'+(r.np>0?'<div class="rvph" data-rvph="'+esc(r.id)+'"></div>':'')+'<div class="rvbt">'+(pub?'<button type="button" class="ghost" data-rvhide="'+esc(r.id)+'">Hide</button>':'<button type="button" class="primary" data-rvok="'+esc(r.id)+'">Approve</button>')+'<button type="button" class="ghost" data-rvdel="'+esc(r.id)+'">Delete</button></div></div>'}
  $$("rvWait").innerHTML=W.length?W.map(function(r){return row(r,false)}).join(""):'<p class="note" style="margin:0">Nothing waiting.</p>';
- $$("rvPub").innerHTML=P.length?P.slice(0,60).map(function(r){return row(r,true)}).join(""):'<p class="note" style="margin:0">No published reviews yet.</p>'}
+ $$("rvPub").innerHTML=P.length?P.slice(0,60).map(function(r){return row(r,true)}).join(""):'<p class="note" style="margin:0">No published reviews yet.</p>';loadPhotos($$("rvAdmin"))}
 function watch(){if(listening)return;try{if(!(typeof isOwner==="function"&&isOwner()))return}catch(e){return}if(!F().listenReviews||!ownerBox())return;listening=true;
  F().listenReviews(function(L){ALL=L;paintOwner()})}
 var ors=renderSite;renderSite=function(){ors();try{ownerBox();paintOwner();watch()}catch(e){}};
