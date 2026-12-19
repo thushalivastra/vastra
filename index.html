@@ -1513,7 +1513,7 @@ const POS={lines:[],disc:0,pay:"Cash",date:"",name:"",phone:"",gstin:"",last:nul
 try{POS.auto=localStorage.getItem("vb_autoprint")==="1"}catch(_){}
 function posTotals(){const sub=POS.lines.reduce((a,l)=>a+l.qty*(+l.price||0),0),disc=Math.min(sub,Math.max(0,+POS.disc||0));return{sub,disc,total:Math.round(sub-disc)}}
 function posAdd(p,size,n){const have=p.stock[size]||0,ex=POS.lines.find(l=>l.id===p.id&&l.size===size),q=(ex?ex.qty:0)+(n||1);if(q>have)return false;if(ex)ex.qty=q;else POS.lines.push({id:p.id,size,qty:n||1,price:p.price});return true}
-function posSay(m,ok){POS.msg=m;POS.ok=ok;beep(ok);renderPOS(true)}
+function posSay(m,ok){POS.msg=m;POS.ok=ok;if(ok&&/^Added/.test(m))POS.resetHand=true;beep(ok);renderPOS(true)}
 function posScan(code){
   POS.pick=null;const r=findByCode(code);if(!r)return posSay("Code not found: "+code,false);
   if(!r.size){POS.pick=r.p.id;return posSay(r.p.name+": tap a size",true)}
@@ -1523,12 +1523,12 @@ function renderSaleForm(){try{renderPOS()}catch(_){}}
 function renderPOS(focus){
   const box=$("posBox");if(!box)return;const act=document.activeElement,keep=act&&box.contains(act)&&act.id&&act.id!=="posScan"?act.id:null;
   const t=posTotals(),pk=POS.pick&&prod(POS.pick);if(!POS.date)POS.date=isoDay(new Date());
-  const selD=($("posDress")||{}).value,dp=prod(+selD)||S.products[0];
+  const selD=POS.resetHand?"":($("posDress")||{}).value,dp=selD?prod(+selD):null;POS.resetHand=false;
   box.innerHTML=`<div class="posgrid"><div class="posleft">
    <div class="scanbox"><label for="posScan">Scan the label, or type the label number</label><div style="display:flex;gap:8px"><input id="posScan" style="flex:1;min-width:0" autocomplete="off" placeholder="Scan here, or type e.g. VT0010-M" aria-label="Label number"><button type="button" class="primary" data-posgo>Add</button></div><div class="possug" id="posSug" hidden role="listbox"></div><p class="note" style="margin:4px 0 0">Typing only the number (like 10) works too. Then press Enter or tap Add.</p><div class="posmsg ${POS.ok?"ok":"bad"}" id="posMsg" role="status">${esc(POS.msg)}</div>
    ${pk?`<div class="pick">${SIZES.map(z=>`<button type="button" class="ghost" data-pick="${z}" ${(pk.stock[z]||0)>0?"":"disabled"}>${esc(sz(z))} (${pk.stock[z]||0})</button>`).join("")}</div>`:""}</div>
-   <div class="posadd"><div class="lbl">Or add by hand</div><div class="f2"><select id="posDress" aria-label="Dress">${S.products.map(p=>`<option value="${p.id}" ${dp&&dp.id===p.id?"selected":""}>${esc(p.name)} · ${esc(skuOf(p))}</option>`).join("")}</select>
-   <select id="posSize" aria-label="Size">${dp?SIZES.filter(z=>(dp.stock[z]||0)>0).map(z=>`<option value="${z}">${esc(sz(z))} (${dp.stock[z]} left)</option>`).join(""):""}</select></div><button class="ghost" type="button" data-posadd>Add to bill</button></div>
+   <div class="posadd"><div class="lbl">Or add by hand</div><div class="f2"><select id="posDress" aria-label="Dress"><option value="">Choose a dress…</option>${S.products.map(p=>`<option value="${p.id}" ${dp&&dp.id===p.id?"selected":""}>${esc(p.name)} · ${esc(skuOf(p))}</option>`).join("")}</select>
+   <select id="posSize" aria-label="Size">${dp?SIZES.filter(z=>(dp.stock[z]||0)>0).map(z=>`<option value="${z}">${esc(sz(z))} (${dp.stock[z]} left)</option>`).join(""):`<option value="">Choose a dress first</option>`}</select></div><button class="ghost" type="button" data-posadd>Add to bill</button></div>
    <div class="poscart">${POS.lines.length?POS.lines.map((l,i)=>{const p=prod(l.id);return `<div class="pl"><div class="pn"><b>${esc(p?p.name:"(removed)")}</b><span class="note">${esc(sz(l.size))}</span></div><div class="pq"><button type="button" class="ghost" data-pq="${i}" data-d="-1" aria-label="Less">−</button><b>${l.qty}</b><button type="button" class="ghost" data-pq="${i}" data-d="1" aria-label="More">+</button></div><div class="pp"><input id="pp-${i}" data-ppr="${i}" type="number" min="0" value="${l.price}" aria-label="Price"></div><div class="pt">${inr(l.qty*l.price)}</div><button type="button" class="ghost danger" data-prm="${i}" aria-label="Remove">×</button></div>`}).join(""):`<p class="note">The bill is empty. Scan the first dress.</p>`}</div>
   </div><div class="posright">
    <div class="ptot"><div><span>Subtotal</span><b id="psub">${inr(t.sub)}</b></div><div><span>Discount (₹)</span><input id="pdisc" type="number" min="0" value="${POS.disc||""}" placeholder="0" aria-label="Discount"></div><div class="grand"><span>Total</span><b id="ptotal">${inr(t.total)}</b></div></div>
@@ -1574,7 +1574,7 @@ async function posComplete(){
    if(b.dataset.prm!==undefined){POS.lines.splice(+b.dataset.prm,1);return renderPOS(true)}
    if(b.dataset.posadd!==undefined){const p=prod(+$("posDress").value),z=$("posSize").value;if(!p||!z)return posSay("Choose a dress and a size that is in stock.",false);if(!posAdd(p,z))return posSay("No more in stock for that size.",false);return posSay("Added: "+p.name+" · "+sz(z),true)}
    if(b.dataset.poscomplete!==undefined)return posComplete();
-   if(b.dataset.posclear!==undefined){POS.lines=[];POS.disc=0;POS.pick=null;return renderPOS(true)}
+   if(b.dataset.posclear!==undefined){POS.lines=[];POS.disc=0;POS.pick=null;POS.resetHand=true;return renderPOS(true)}
    if(b.dataset.printerconn!==undefined){try{await serialConnect();toast("Printer connected")}catch(ex){toast(ex&&ex.message==="nosupport"?"Use Chrome or Edge on the computer for direct printing.":"Printer not connected. Pair it in Windows Bluetooth first.")}return}
    if(b.dataset.rcptprint!==undefined)return printerPrint(POS.last);
    if(b.dataset.rcptpage!==undefined)return printReceiptPage(POS.last);
@@ -3150,7 +3150,7 @@ function check(){var d=mk();if(d&&d.offsetParent!==null){var n=(typeof S!=="unde
 document.addEventListener("click",function(){setTimeout(check,250)});setInterval(check,1500);
 })();
 </script>
-<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · K";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
+<script id="verTag">(function(){try{var c=document.querySelector(".credit");if(!c)return;var d=document.createElement("div");d.id="verTag";d.textContent="Site version 18 Dec 2026 · L";d.style.cssText="margin-top:8px;font:500 11px/1.2 sans-serif;color:#9a8085;text-align:center;opacity:.8";c.parentNode.appendChild(d)}catch(e){}})();</script><script id="dlv">
 (function(){
 var $$=function(i){return document.getElementById(i)};
 var os=sums;
